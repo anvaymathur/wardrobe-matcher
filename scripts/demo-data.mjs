@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { createClient } from "@libsql/client";
 import { encode } from "next-auth/jwt";
 import sharp from "sharp";
@@ -44,6 +45,10 @@ export async function prepareDemo(file) {
     AUTH_GOOGLE_ID: "demo",
     AUTH_GOOGLE_SECRET: "demo",
     AUTH_TRUST_HOST: "true",
+    // The stylist answers from scripts/fake-gemini.mjs, never a real account.
+    GOOGLE_GENERATIVE_AI_API_KEY: "demo",
+    GROQ_API_KEY: "",
+    NODE_OPTIONS: `--import ${pathToFileURL("scripts/fake-gemini.mjs").href}`,
   };
   rmSync(file, { force: true });
   execSync(`npx prisma db push --accept-data-loss --url "${env.DATABASE_URL}"`, { env, stdio: "pipe" });

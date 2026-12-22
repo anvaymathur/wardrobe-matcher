@@ -22,11 +22,10 @@ const schema = z.object({
   ),
 });
 
-const TASK = `Task: plan an outfit for each empty day listed.
+const task = (scarce: boolean) => `Task: plan an outfit for each empty day listed.
 - Use only items from the closet, by alias. At most ONE item per type (TOP, BOTTOM, OUTERWEAR, SHOES). Every day needs a TOP and a BOTTOM.
 - Dress for the weather when it's given: add outerwear when it's cold or wet, skip it when it's hot.
-- Never use the same TOP twice in the week, counting days already planned. Bottoms, shoes and outerwear can repeat, but not on consecutive days if you can avoid it.
-- Items marked ONCE are already used this week: don't use them.
+- ${scarce ? "There are fewer TOPs than days, so some must repeat. Keep repeats as far apart as you can." : "Never use the same TOP twice."} Bottoms, shoes and outerwear can repeat, but not on consecutive days if you can avoid it.
 - Prefer existing matches ("goes with") and favorites (★).`;
 
 /** Ask for outfits for a week's empty days, given what's already planned. */
@@ -36,12 +35,15 @@ export async function planWeekWith(
   model: LanguageModel = stylistModel(),
 ): Promise<DayIdea[]> {
   const closet = await loadCloset(userId);
-  const usedTops = new Set(Object.values(planned).flatMap((p) => p.items.filter((i) => i.category === "TOP").map((i) => i.id)));
   const used = new Set(Object.values(planned).flatMap((p) => p.items.map((i) => i.id)));
-  const offLimits = new Set([...usedTops, ...onceOnly.filter((id) => used.has(id))]);
-  const usable = closet.items.filter((i) => !i.away && !offLimits.has(i.id));
+  const once = new Set(onceOnly);
+  const wearable = closet.items.filter((i) => !i.away && !(once.has(i.id) && used.has(i.id)));
+  // Tops don't repeat within a week, unless there aren't enough to go around.
+  const fresh = wearable.filter((i) => i.category !== "TOP" || !used.has(i.id));
+  const scarce = fresh.filter((i) => i.category === "TOP").length < empty.length;
+  const usable = scarce ? wearable : fresh;
   if (!usable.some((i) => i.category === "TOP") || !usable.some((i) => i.category === "BOTTOM")) {
-    throw new UserError("There aren't enough unused tops and bottoms to fill the week.");
+    throw new UserError("There aren't any tops and bottoms left to plan with this week.");
   }
 
   const aliases = new AliasTable(closet.items.map((i) => i.id));
@@ -59,7 +61,7 @@ export async function planWeekWith(
 
   const { output } = await generateText({
     model,
-    instructions: `${STYLIST_POLICY}\n\n${TASK}`,
+    instructions: `${STYLIST_POLICY}\n\n${task(scarce)}`,
     prompt: text,
     output: Output.object({ schema }),
     maxOutputTokens: LIMITS.suggestOutputTokens,
@@ -69,7 +71,6 @@ export async function planWeekWith(
 
   // Check the answer against the rules rather than trusting it.
   const byId = new Map(usable.map((i) => [i.id, i]));
-  const once = new Set(onceOnly);
   const spent = new Set<string>();
   const ideas = new Map<string, DayIdea>();
   for (const { day, items, reason } of output.days) {
@@ -81,7 +82,7 @@ export async function planWeekWith(
       if (item && !spent.has(item.id) && !perType.has(item.category)) perType.set(item.category, item.id);
     }
     if (!perType.has("TOP") || !perType.has("BOTTOM")) continue;
-    for (const [category, id] of perType) if (category === "TOP" || once.has(id)) spent.add(id);
+    for (const [category, id] of perType) if ((category === "TOP" && !scarce) || once.has(id)) spent.add(id);
     ideas.set(date, { date, itemIds: CATEGORIES.flatMap((c) => perType.get(c) ?? []), reason: reason.trim().slice(0, 140) });
   }
   return empty.flatMap((d) => ideas.get(d.date) ?? []);

@@ -67,6 +67,11 @@ try {
   if (widget.ok) await widget.arrayBuffer();
   const calendar = await get(`/api/widget/${WIDGET_TOKEN}/outfits.ics`);
   expect((await calendar.text()).includes("Blue Oxford shirt"), "the calendar feed is missing today's outfit");
+  const message = { id: "smoke", role: "user", parts: [{ type: "text", text: "Find me a hoodie to buy" }], metadata: { taggedItemIds: ["oxford"] } };
+  const chat = await get("/api/chat", { method: "POST", headers: signedIn.headers, body: JSON.stringify({ id: "t1", message }) });
+  const reply = await chat.text();
+  expect(chat.ok && reply.includes("google.com/search") && reply.includes("demo answer"), `the stylist chat is broken (${chat.status}): ${reply.slice(0, 300)}`);
+
   // Streamed pages always start with a 200, so look at what it says.
   expect((await (await get("/items/nope", signedIn)).text()).includes("Nothing here"), "a missing item doesn't say so");
 } catch (err) {

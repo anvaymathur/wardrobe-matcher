@@ -19,6 +19,7 @@ describe("reading a shop page", () => {
       name: "Slim Selvedge Jeans in Dark Indigo", category: "BOTTOM", subtype: "jeans", color: "dark indigo", image: "https://cdn.test/a.png",
     });
     expect(readProductPage("<p>nothing</p>", "https://shop.test")).toBeNull();
+    expect(readProductPage("<title>Some Shop | Back soon</title>", "https://shop.test")).toBeNull();
   });
 
   it("guesses the type from the most telling word", () => {

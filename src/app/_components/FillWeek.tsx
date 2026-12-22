@@ -89,7 +89,7 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
           </button>
         </form>
         <p className="mt-2 text-sm text-muted">
-          {ideas ? "Untick any day you'd rather plan yourself." : `Say what's coming up, or just ask.${forecast ? " It uses the forecast." : ""} You'll see everything before it's saved.`}
+          {ideas ? `${ideas.length < empty.length && ideas.length > 0 ? `Found outfits for ${ideas.length} of ${empty.length} days. ` : ""}Untick any day you'd rather plan yourself.` : `Say what's coming up, or just ask.${forecast ? " It uses the forecast." : ""} You'll see everything before it's saved.`}
         </p>
         {error && (
           <p role="alert" className="mt-3 font-medium text-danger">

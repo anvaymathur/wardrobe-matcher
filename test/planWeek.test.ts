@@ -9,7 +9,7 @@ import { USER_A } from "./setup";
 beforeEach(async () => {
   const item = (id: string, category: string, away: string | null = null) => ({ id, name: `Item ${id}`, category, subtype: "x", away, userId: USER_A });
   await prisma.item.createMany({
-    data: [item("tee", "TOP"), item("polo", "TOP"), item("shirt", "TOP"), item("dirty", "TOP", "WASH"), item("jeans", "BOTTOM"), item("chinos", "BOTTOM"), item("boots", "SHOES")],
+    data: [item("tee", "TOP"), item("polo", "TOP"), item("shirt", "TOP"), item("knit", "TOP"), item("dirty", "TOP", "WASH"), item("jeans", "BOTTOM"), item("chinos", "BOTTOM"), item("boots", "SHOES")],
   });
 });
 
@@ -44,10 +44,20 @@ describe("filling the empty days", () => {
     expect(prompt).not.toContain("Item tee"); // top already worn this week
   });
 
+  it("repeats tops only when there are fewer of them than days", async () => {
+    await prisma.item.deleteMany({ where: { id: { in: ["shirt", "knit"] } } });
+    const a = await setup();
+    const days = [1, 2, 3].map((day) => ({ day, items: a("polo", "jeans"), reason: "" }));
+    const ideas = await planWeekWith(USER_A, { empty, planned, onceOnly: [], wish: "" }, jsonModel({ days }));
+    expect(ideas).toHaveLength(3);
+    // Marked "don't repeat", so it's used once even so.
+    expect(await planWeekWith(USER_A, { empty, planned, onceOnly: ["polo"], wish: "" }, jsonModel({ days }))).toHaveLength(1);
+  });
+
   it("says so when there's nothing left to wear, without asking the model", async () => {
     await prisma.item.updateMany({ where: { category: "BOTTOM" }, data: { away: "WASH" } });
     const model = jsonModel({ days: [] });
-    await expect(planWeekWith(USER_A, { empty, planned: {}, onceOnly: [], wish: "" }, model)).rejects.toThrow(/enough unused/);
+    await expect(planWeekWith(USER_A, { empty, planned: {}, onceOnly: [], wish: "" }, model)).rejects.toThrow(/any tops and bottoms left/);
     expect(model.doGenerateCalls).toHaveLength(0);
   });
 });

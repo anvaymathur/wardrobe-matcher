@@ -104,7 +104,10 @@ export function readProductPage(html: string, pageUrl: string): ProductDetails |
   const title = clean(product?.name, 200) || clean(meta.get("og:title"), 200) || clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200);
   // "Olive Hoodie | Men's | Shop" → "Olive Hoodie"
   const name = title.split(/\s+[|–—]\s+|\s+-\s+(?=[A-Z][\w'’&. ]*$)/)[0].trim().slice(0, 120);
-  if (!name) return null;
+  const type = guessType(`${name} ${clean(product?.category, 100)}`);
+  // Homepages and "back soon" pages have titles too; only a product will do.
+  const isProduct = product !== null || /product/i.test(meta.get("og:type") ?? "") || type.category !== null;
+  if (!name || !isProduct) return null;
 
   const link = firstImage(product?.image) || meta.get("og:image:secure_url") || meta.get("og:image") || meta.get("twitter:image") || "";
   let image: string | null = null;
@@ -115,7 +118,7 @@ export function readProductPage(html: string, pageUrl: string): ProductDetails |
   }
   return {
     name,
-    ...guessType(`${name} ${clean(product?.category, 100)}`),
+    ...type,
     color: (clean(product?.color, 40) || name.match(COLORS)?.[0] || "").toLowerCase(),
     notes: clean(product?.description ?? meta.get("og:description") ?? meta.get("description"), 300),
     image,
