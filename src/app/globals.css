@@ -1,56 +1,112 @@
 @import "tailwindcss";
 
-/* Manual dark mode: `dark:` utilities respond to [data-theme="dark"] on <html>,
-   which the server sets from the "theme" cookie (default dark). */
+/* `dark:` follows <html data-theme>, which the server sets from a cookie. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Denim and copper thread. `accent` marks what you've chosen or matched;
+   `stitch` is kept for the stylist and notes; dashed lines mark empty slots. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --raised: #e9edf3;
+  --line: #d6dce6;
+  --ink: #161c28;
+  --muted: #586273;
+  --accent: #2b558c;
+  --accent-ink: #ffffff;
+  --stitch: #9a5313;
+  --stitch-ink: #ffffff;
+  --danger: #b3261e;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --bg: #0f131a;
+  --surface: #171c26;
+  --raised: #222a37;
+  --line: #2d3646;
+  --ink: #edf0f5;
+  --muted: #9ba6b8;
+  --accent: #8fb8ec;
+  --accent-ink: #0d1a2c;
+  --stitch: #e3a565;
+  --stitch-ink: #24160a;
+  --danger: #f2938a;
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-stitch: var(--stitch);
+  --color-stitch-ink: var(--stitch-ink);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-geist-sans), sans-serif;
+  /* Height of the phone tab bar, for anything that has to sit above it. */
+  --spacing-tabbar: calc(3.75rem + env(safe-area-inset-bottom));
 }
 
-html,
-body {
-  /* Nothing should scroll the page sideways. */
-  overflow-x: hidden;
-  max-width: 100%;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-/* On mobile, iOS Safari zooms in when focusing a field smaller than 16px.
-   Force form controls to 16px on small screens to stop that jump. */
-@media (max-width: 640px) {
-  input,
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-bottom: 8rem;
+  }
+  body {
+    overflow-x: clip;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  button:not(:disabled),
   select,
-  textarea {
-    font-size: 16px;
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* iOS zooms the page when a field smaller than 16px gets focus. */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-/* Comfortable tap targets: links/buttons should be easy to hit on touch. */
-@media (pointer: coarse) {
-  a,
-  button,
-  [role="button"] {
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.08);
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Sheets slide up on phones and fade in on larger screens. */
+dialog.sheet[open] {
+  animation: sheet-in 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+dialog.sheet::backdrop {
+  background: rgb(8 11 16 / 0.55);
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
   }
 }

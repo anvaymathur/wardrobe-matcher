@@ -10,6 +10,7 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
+import type { ItemSummary } from "@/lib/types";
 import { AliasTable, closetIndex, describeItem, photoUrl, type Closet } from "./closet";
 import { STYLIST_POLICY } from "./guard";
 import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
@@ -23,7 +24,7 @@ export const chatMetadataSchema = z.object({
 });
 export type ChatMetadata = z.infer<typeof chatMetadataSchema>;
 
-export type ShownItem = { id: string; name: string; imagePath: string | null; category: string; subtype: string };
+export type ShownItem = ItemSummary;
 
 // ── Tools ─────────────────────────────────────────────────────────────────────
 

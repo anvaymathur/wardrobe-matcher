@@ -1,61 +1,41 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { OutfitCollage } from "@/app/_components/OutfitCollage";
+import { PlusIcon } from "@/app/_components/ui/icons";
+import { Empty, Page } from "@/app/_components/ui/Page";
+import { button } from "@/app/_components/ui/styles";
 import { getOutfits } from "@/lib/outfits";
 
-function OutfitCollage({ images }: { images: (string | null)[] }) {
-  const imgs = images.slice(0, 4);
-  return (
-    <div className="grid aspect-square grid-cols-2 grid-rows-2 gap-px bg-black/10 dark:bg-white/15">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="overflow-hidden bg-black/5 dark:bg-white/10">
-          {imgs[i] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imgs[i]!} alt="" className="h-full w-full object-cover" />
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
-}
+export const metadata: Metadata = { title: "Outfits" };
 
 export default async function OutfitsPage() {
   const outfits = await getOutfits();
-
+  const add = (
+    <Link href="/outfits/new" className={button()}>
+      <PlusIcon /> New outfit
+    </Link>
+  );
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Outfits</h1>
-        <Link
-          href="/outfits/new"
-          className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
-        >
-          + New outfit
-        </Link>
-      </div>
-
+    <Page title="Outfits" width="wide" action={outfits.length > 0 && add}>
       {outfits.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-black/15 px-6 py-16 text-center text-sm text-black/50 dark:border-white/20 dark:text-white/50">
-          No outfits yet. Tap “New outfit” to combine items from your closet.
-        </p>
+        <Empty title="No outfits yet" action={add}>
+          Save combinations you like, then drop them onto any day of the week.
+        </Empty>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
           {outfits.map((outfit) => (
-            <li
-              key={outfit.id}
-              className="overflow-hidden rounded-lg border border-black/10 dark:border-white/15"
-            >
+            <li key={outfit.id} className="min-w-0">
               <Link href={`/outfits/${outfit.id}`} className="block">
-                <OutfitCollage images={outfit.items.map((oi) => oi.item.imagePath)} />
-                <div className="p-3">
-                  <p className="truncate text-sm font-medium">{outfit.name}</p>
-                  <p className="text-xs text-black/50 dark:text-white/50">
-                    {outfit.items.length} item{outfit.items.length === 1 ? "" : "s"}
-                  </p>
-                </div>
+                <OutfitCollage items={outfit.items} sizes="(min-width: 640px) 150px, 25vw" className="rounded-2xl" />
+                <span className="mt-2 block truncate px-0.5 font-medium leading-snug">{outfit.name}</span>
+                <span className="block truncate px-0.5 text-sm text-muted">
+                  {outfit.items.length} {outfit.items.length === 1 ? "piece" : "pieces"}
+                </span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Page>
   );
 }

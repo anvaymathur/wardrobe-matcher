@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { suggestMatchesFor } from "@/lib/ai/suggestMatches";
-import { AiUserError } from "@/lib/ai/guard";
+import { UserError } from "@/lib/result";
 import { AliasTable, loadCloset } from "@/lib/ai/closet";
 import { jsonModel, promptText } from "./aiMock";
 import { USER_A, USER_B } from "./setup";
@@ -60,7 +60,7 @@ describe("AI match suggestions", () => {
   it("refuses items the user doesn't own", async () => {
     const { theirs } = await seed();
     await expect(suggestMatchesFor(USER_A, theirs.id, jsonModel({ suggestions: [] }))).rejects.toBeInstanceOf(
-      AiUserError,
+      UserError,
     );
   });
 

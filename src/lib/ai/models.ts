@@ -13,6 +13,7 @@ export const LIMITS = {
   maxMessageChars: 1000,
   maxPhotos: 3,
   dailyRequests: 40,
+  dailyRequestsAllUsers: 200,
   historyWindow: 8,
   maxThreadMessages: 40,
   maxClosetItems: 150,

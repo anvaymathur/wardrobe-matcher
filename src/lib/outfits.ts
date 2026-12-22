@@ -1,22 +1,29 @@
-import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/currentUser";
+import { ITEM_SUMMARY } from "@/lib/items";
+import { prisma } from "@/lib/prisma";
+import { CATEGORIES, type ItemSummary } from "@/lib/types";
 
-/** All saved outfits, newest first, each with its items resolved. */
-export async function getOutfits() {
-  const userId = await requireUserId();
-  return prisma.outfit.findMany({
-    where: { userId },
+export type Outfit = { id: string; name: string; notes: string | null; items: ItemSummary[] };
+
+const OUTFIT = { id: true, name: true, notes: true, items: { select: { item: { select: ITEM_SUMMARY } } } } as const;
+
+const rank = (item: ItemSummary) => (CATEGORIES as readonly string[]).indexOf(item.category);
+const toOutfit = ({ items, ...o }: Omit<Outfit, "items"> & { items: { item: ItemSummary }[] }): Outfit => ({
+  ...o,
+  items: items.map((i) => i.item).sort((a, b) => rank(a) - rank(b)),
+});
+
+/** All saved outfits, newest first. */
+export async function getOutfits(): Promise<Outfit[]> {
+  const rows = await prisma.outfit.findMany({
+    where: { userId: await requireUserId() },
     orderBy: { createdAt: "desc" },
-    include: { items: { include: { item: true } } },
+    select: OUTFIT,
   });
+  return rows.map(toOutfit);
 }
 
-export async function getOutfit(id: string) {
-  const userId = await requireUserId();
-  return prisma.outfit.findFirst({
-    where: { id, userId },
-    include: { items: { include: { item: true } } },
-  });
+export async function getOutfit(id: string): Promise<Outfit | null> {
+  const row = await prisma.outfit.findFirst({ where: { id, userId: await requireUserId() }, select: OUTFIT });
+  return row && toOutfit(row);
 }
-
-export type OutfitWithItems = NonNullable<Awaited<ReturnType<typeof getOutfit>>>;

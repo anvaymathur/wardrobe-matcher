@@ -1,95 +1,94 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { DeleteButton } from "@/app/_components/DeleteButton";
+import { SwipeSettingsForm, ThemeToggle } from "@/app/_components/SettingsControls";
+import { ChevronRightIcon, PlusIcon } from "@/app/_components/ui/icons";
+import { Page, SectionTitle } from "@/app/_components/ui/Page";
+import { button, panel } from "@/app/_components/ui/styles";
 import { auth, signOut } from "@/auth";
+import { getAiUsage } from "@/lib/ai/guard";
+import { LIMITS } from "@/lib/ai/models";
 import { getCollections } from "@/lib/collections";
-import { ThemeToggle } from "@/app/_components/ThemeToggle";
-import { SwipeSettings } from "@/app/_components/SwipeSettings";
-import { DeleteCollectionButton } from "@/app/_components/DeleteCollectionButton";
+import { requireUserId } from "@/lib/currentUser";
+import { readSwipeSettings } from "@/lib/swipe";
+
+export const metadata: Metadata = { title: "Settings" };
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      <div className={`${panel} px-4 py-2`}>{children}</div>
+      {note && <p className="mt-2 text-sm text-muted">{note}</p>}
+    </section>
+  );
+}
+
+const row = "flex min-h-12 items-center justify-between gap-3";
 
 export default async function SettingsPage() {
-  const [session, collections] = await Promise.all([auth(), getCollections()]);
-
+  const [session, collections, used, jar] = await Promise.all([auth(), getCollections(), requireUserId().then(getAiUsage), cookies()]);
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+    <Page title="Settings" width="narrow">
+      <div className="flex flex-col gap-8">
+        <Section title="Look">
+          <div className={row}>
+            <span>Theme</span>
+            <ThemeToggle initial={jar.get("theme")?.value === "light" ? "light" : "dark"} />
+          </div>
+        </Section>
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-medium text-black/60 dark:text-white/60">
-          Account
-        </h2>
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-black/10 p-4 dark:border-white/15">
-          <span className="truncate text-sm">{session?.user?.email ?? "Signed in"}</span>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/signin" });
-            }}
-          >
-            <button
-              type="submit"
-              className="shrink-0 rounded-full border border-black/15 px-3 py-1.5 text-sm font-medium hover:border-foreground dark:border-white/20"
+        <Section title="Swiping in the closet" note="What happens when you swipe an item sideways.">
+          <SwipeSettingsForm initial={readSwipeSettings(jar)} />
+        </Section>
+
+        <Section title="Collections" note="Deleting a collection keeps its items in your closet.">
+          <ul className="divide-y divide-line">
+            {collections.map((c) => (
+              <li key={c.id} className="flex items-center">
+                <Link href={`/collections/${c.id}/edit`} className="flex min-h-12 min-w-0 flex-1 items-center gap-2">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="text-sm text-muted">{c.itemCount}</span>
+                  <ChevronRightIcon className="size-4 text-muted" />
+                </Link>
+                <DeleteButton kind="collection" id={c.id} name={c.name} iconOnly />
+              </li>
+            ))}
+            <li className="py-1">
+              <Link href="/collections/new" className={`${button("quiet", "sm")} -ml-3`}>
+                <PlusIcon className="size-4.5" /> New collection
+              </Link>
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Stylist" note="Suggestions and chat messages each count as one. The count resets at midnight UTC.">
+          <div className={row}>
+            <span>Used today</span>
+            <span className="tabular-nums text-muted">
+              {used} of {LIMITS.dailyRequests}
+            </span>
+          </div>
+        </Section>
+
+        <Section title="Account">
+          <div className={row}>
+            <span className="truncate">{session?.user?.email ?? "Signed in"}</span>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/signin" });
+              }}
             >
-              Sign out
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-medium text-black/60 dark:text-white/60">
-          Appearance
-        </h2>
-        <div className="flex items-center justify-between rounded-lg border border-black/10 p-4 dark:border-white/15">
-          <span className="text-sm font-medium">Theme</span>
-          <ThemeToggle />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-2 text-sm font-medium text-black/60 dark:text-white/60">
-          Closet swipe actions
-        </h2>
-        <div className="rounded-lg border border-black/10 p-4 dark:border-white/15">
-          <SwipeSettings />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-2 text-sm font-medium text-black/60 dark:text-white/60">
-          Closets
-        </h2>
-        <div className="rounded-lg border border-black/10 p-1 dark:border-white/15">
-          {collections.length === 0 ? (
-            <p className="p-3 text-sm text-black/50 dark:text-white/50">
-              No separate closets yet. Create one from the “+ New” chip on the Closet tab.
-            </p>
-          ) : (
-            <ul className="divide-y divide-black/10 dark:divide-white/10">
-              {collections.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{c.name}</p>
-                    <p className="text-xs text-black/50 dark:text-white/50">
-                      {c._count.items} item{c._count.items === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Link
-                      href={`/collections/${c.id}/edit`}
-                      className="rounded px-2 py-1.5 text-sm font-medium text-black/60 hover:underline dark:text-white/60"
-                    >
-                      Edit
-                    </Link>
-                    <DeleteCollectionButton id={c.id} name={c.name} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <p className="mt-1.5 px-1 text-xs text-black/45 dark:text-white/45">
-          Deleting a closet keeps its items in your main closet.
-        </p>
-      </section>
-    </div>
+              <button type="submit" className={button("soft", "sm")}>
+                Sign out
+              </button>
+            </form>
+          </div>
+        </Section>
+      </div>
+    </Page>
   );
 }

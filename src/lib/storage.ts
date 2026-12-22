@@ -1,30 +1,21 @@
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { del } from "@vercel/blob";
+import { prisma } from "@/lib/prisma";
 
-// Item photos are uploaded to Vercel Blob directly from the browser (see
-// /api/blob/upload and ItemForm). The server only needs to delete a blob when an
-// image is replaced or its item is removed.
-
-/** Remove a previously saved image. Handles Blob URLs and legacy local paths. */
-export async function deleteImage(imagePath: string | null): Promise<void> {
+/** Delete a photo that an item has stopped using. Call it after the database
+ * change has succeeded: a leftover file is harmless, a missing photo isn't. */
+export async function deleteUnusedImage(imagePath: string | null): Promise<void> {
   if (!imagePath) return;
-
-  if (imagePath.startsWith("http")) {
-    try {
+  try {
+    if (await prisma.item.count({ where: { imagePath } })) return;
+    if (imagePath.startsWith("http")) {
       await del(imagePath);
-    } catch {
-      // Already gone — nothing to clean up.
+    } else if (imagePath.startsWith("/uploads/")) {
+      // Items from before Blob storage kept their photo in public/uploads.
+      await unlink(path.join(process.cwd(), "public", "uploads", path.basename(imagePath)));
     }
-    return;
-  }
-
-  // Older items may still reference a dev-only /public/uploads file.
-  if (imagePath.startsWith("/uploads/")) {
-    try {
-      await unlink(path.join(process.cwd(), "public", imagePath));
-    } catch {
-      // Already gone — nothing to clean up.
-    }
+  } catch (err) {
+    console.warn("[storage] couldn't delete an unused photo", err);
   }
 }

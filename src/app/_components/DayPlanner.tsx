@@ -1,169 +1,141 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
-import { setPlannedDay, toggleWeekBlock } from "@/lib/actions";
-import { ItemPickerGrid, applyToggle, type PickItem } from "./ItemPickerGrid";
-import { AiOutfitSuggester } from "./AiOutfitSuggester";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { savePlan, setWeekBlock } from "@/lib/actions/planner";
+import type { Outfit } from "@/lib/outfits";
+import { toggleItem } from "@/lib/selection";
+import type { ItemSummary } from "@/lib/types";
+import { weekStartKey } from "@/lib/weekDates";
+import { ItemPhoto } from "./ItemPhoto";
+import { ItemPicker } from "./ItemPicker";
+import { OutfitCollage } from "./OutfitCollage";
+import { OutfitIdeas } from "./OutfitIdeas";
+import { SaveBar } from "./SaveBar";
+import { Empty, SectionTitle } from "./ui/Page";
+import { button, field } from "./ui/styles";
+import { useToast } from "./ui/Toast";
+import { useSave } from "./ui/useSave";
 
-export type PlanOutfit = { id: string; name: string; itemIds: string[] };
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="w-full rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto"
-    >
-      {pending ? "Saving…" : "Save plan"}
-    </button>
-  );
-}
-
-/** Plan one day: optionally start from a saved outfit, then tap items to
- * fine-tune. Selected ids are submitted as hidden "itemId" inputs. */
+/** Plan one day: start from a saved outfit or an idea, then adjust. */
 export function DayPlanner({
   date,
-  week,
   items,
   outfits,
-  defaultSelected = [],
-  defaultNote = "",
+  initial,
   matches,
-  plannedElsewhere,
-  initialBlocked = [],
+  plannedOn,
+  initialBlocked,
 }: {
   date: string;
-  week: string;
-  items: PickItem[];
-  outfits: PlanOutfit[];
-  defaultSelected?: string[];
-  defaultNote?: string;
-  matches?: Record<string, string[]>;
-  plannedElsewhere?: Record<string, string[]>;
-  initialBlocked?: string[];
+  items: ItemSummary[];
+  outfits: Outfit[];
+  initial: { itemIds: string[]; note: string } | null;
+  matches: Record<string, string[]>;
+  plannedOn: Record<string, string[]>;
+  initialBlocked: string[];
 }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set(defaultSelected));
-  const [blocked, setBlocked] = useState<Set<string>>(new Set(initialBlocked));
-  const [, startBlockTransition] = useTransition();
-  const itemIds = new Set(items.map((i) => i.id));
-
-  // A day is a single outfit, so keep at most one item per clothing type.
-  const toggle = (id: string) => setSelected((prev) => applyToggle(prev, id, items, true));
-
-  // Right-click / long-press: flag "don't repeat" for this week. Optimistic in
-  // the UI, persisted via the Server Action.
-  const toggleBlock = (id: string) => {
-    setBlocked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    const fd = new FormData();
-    fd.set("week", week);
-    fd.set("itemId", id);
-    startBlockTransition(() => {
-      void toggleWeekBlock(fd);
-    });
-  };
-
-  // Start from a saved outfit: select exactly its items that still exist.
-  const applyOutfit = (o: PlanOutfit) =>
-    setSelected(new Set(o.itemIds.filter((id) => itemIds.has(id))));
+  const [selected, setSelected] = useState(initial?.itemIds ?? []);
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [blocked, setBlocked] = useState(initialBlocked);
+  const { save, saving } = useSave();
+  const { save: saveBlock } = useSave();
+  const toast = useToast();
+  const router = useRouter();
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-black/50 dark:text-white/50">
-        Add some items to your closet first.
-      </p>
+      <Empty title="Your closet is empty" action={<Link href="/items/new" className={button()}>Add an item</Link>}>
+        Add some clothes first, then plan what to wear.
+      </Empty>
     );
   }
 
-  return (
-    <form action={setPlannedDay} className="flex flex-col gap-5">
-      <input type="hidden" name="date" value={date} />
-      {[...selected].map((id) => (
-        <input key={id} type="hidden" name="itemId" value={id} />
-      ))}
+  const picked = items.filter((i) => selected.includes(i.id));
+  const empty = selected.length === 0 && !note.trim();
 
+  const setBlock = (id: string, on: boolean) => {
+    const apply = (value: boolean) => setBlocked((b) => (value ? [...b.filter((x) => x !== id), id] : b.filter((x) => x !== id)));
+    apply(on);
+    saveBlock(() => setWeekBlock(date, id, on), { onError: () => apply(!on) });
+  };
+
+  const submit = () =>
+    save(() => savePlan(date, { itemIds: selected, note }), {
+      onSuccess: () => {
+        toast({ message: empty ? "Day cleared" : "Plan saved" });
+        router.push(`/week?start=${weekStartKey(date)}`);
+      },
+    });
+
+  return (
+    <div className="flex flex-col gap-7">
       {outfits.length > 0 && (
-        <div>
-          <p className="mb-2 text-sm font-medium">Start from a saved outfit</p>
-          <div className="flex flex-wrap gap-2">
-            {outfits.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => applyOutfit(o)}
-                className="rounded-full border border-black/15 px-3 py-1.5 text-sm hover:border-foreground dark:border-white/20"
-              >
-                {o.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        <section>
+          <SectionTitle>Saved outfits</SectionTitle>
+          <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 sm:-mx-6 sm:px-6">
+            {outfits.map((o) => {
+              const ids = o.items.map((i) => i.id);
+              const on = sameSet(ids, selected);
+              return (
+                <li key={o.id} className="w-24 shrink-0">
+                  <button type="button" aria-pressed={on} onClick={() => setSelected(ids)} className="block w-full text-left">
+                    <OutfitCollage items={o.items} sizes="96px" className={`rounded-2xl ring-2 ring-offset-2 ring-offset-bg ${on ? "ring-accent" : "ring-transparent"}`} />
+                    <span className="mt-1.5 block truncate text-sm">{o.name}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      <AiOutfitSuggester
+      <OutfitIdeas items={items} selected={selected} onUse={(idea) => setSelected(idea.itemIds)} />
+
+      <ItemPicker
         items={items}
-        anchorItemIds={[...selected]}
-        onUse={(idea) => setSelected(new Set(idea.itemIds.filter((id) => itemIds.has(id))))}
+        selected={selected}
+        onToggle={(id) => setSelected((s) => toggleItem(s, id, items, true))}
+        onePerType
+        matches={matches}
+        plannedOn={plannedOn}
+        blocked={blocked}
       />
 
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-medium">
-            Items <span className="font-normal text-black/40 dark:text-white/40">· one per type</span>
-          </p>
-          <div className="flex items-center gap-3 text-sm text-black/60 dark:text-white/60">
-            <span>{selected.size} selected</span>
-            {selected.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelected(new Set())}
-                className="font-medium text-red-600 hover:underline dark:text-red-400"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
+      {picked.length > 0 && (
+        <section>
+          <SectionTitle>Don&apos;t repeat this week</SectionTitle>
+          <p className="-mt-2 mb-3 text-sm text-muted">Turn this on for pieces you only want to wear once. They fade on the other days.</p>
+          <ul className="flex flex-col gap-1">
+            {picked.map((item) => (
+              <li key={item.id}>
+                <label className="flex min-h-12 cursor-pointer items-center gap-3">
+                  <ItemPhoto item={item} tiny sizes="96px" className="size-10 shrink-0 rounded-lg" />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <input type="checkbox" checked={blocked.includes(item.id)} onChange={(e) => setBlock(item.id, e.target.checked)} className="size-5 accent-accent" />
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-        <ItemPickerGrid
-          items={items}
-          selected={selected}
-          onToggle={toggle}
-          singlePerCategory
-          matches={matches}
-          plannedElsewhere={plannedElsewhere}
-          blocked={blocked}
-          onToggleBlock={toggleBlock}
-        />
-      </div>
+      <label className="block">
+        <span className="mb-1.5 block font-medium">Note</span>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={280} placeholder="Dinner with friends" className={`${field} resize-y`} />
+      </label>
 
-      <div>
-        <label htmlFor="note" className="mb-2 block text-sm font-medium">
-          Notes <span className="font-normal text-black/40 dark:text-white/40">· optional</span>
-        </label>
-        <textarea
-          id="note"
-          name="note"
-          rows={2}
-          maxLength={280}
-          defaultValue={defaultNote}
-          placeholder="Why this outfit? e.g. dinner with friends, matches the new jacket…"
-          className="w-full resize-y rounded-lg border border-black/15 bg-background px-3 py-2 text-sm outline-none placeholder:text-black/35 focus:border-foreground dark:border-white/20 dark:placeholder:text-white/30"
-        />
-      </div>
-
-      <div className="pt-1">
-        <SaveButton />
-        <p className="mt-2 text-xs text-black/50 dark:text-white/50">
-          Saving with nothing selected clears this day.
-        </p>
-      </div>
-    </form>
+      <SaveBar
+        items={picked}
+        empty={initial && empty ? "Saving now clears this day" : "Tap items to build the day"}
+        label={initial && empty ? "Clear day" : "Save plan"}
+        saving={saving}
+        disabled={empty && !initial}
+        onSave={submit}
+      />
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { FilePart } from "ai";
+import { isBlobUrl } from "@/lib/input";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES } from "@/lib/types";
 import { LIMITS } from "./models";
@@ -137,15 +138,10 @@ const IMAGE_TYPES: Record<string, string> = {
 /** An item's photo URL with its media type — only for our own Blob storage, so
  * a model provider is never pointed at an arbitrary address. */
 export function photoUrl(item: Pick<AiItem, "imagePath">): { url: string; mediaType: string } | null {
-  if (!item.imagePath) return null;
-  try {
-    const url = new URL(item.imagePath);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".blob.vercel-storage.com")) return null;
-    const ext = url.pathname.split(".").pop()?.toLowerCase() ?? "";
-    return { url: url.toString(), mediaType: IMAGE_TYPES[ext] ?? "image/jpeg" };
-  } catch {
-    return null;
-  }
+  if (!item.imagePath || !isBlobUrl(item.imagePath)) return null;
+  const url = new URL(item.imagePath);
+  const ext = url.pathname.split(".").pop()?.toLowerCase() ?? "";
+  return { url: url.toString(), mediaType: IMAGE_TYPES[ext] ?? "image/jpeg" };
 }
 
 /** Photo of an item as a model image part (see `photoUrl`). */

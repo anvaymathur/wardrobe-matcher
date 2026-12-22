@@ -1,0 +1,50 @@
+"use server";
+
+import { consumeAiQuota, runAi } from "@/lib/ai/guard";
+import { suggestMatchesFor, type MatchSuggestion } from "@/lib/ai/suggestMatches";
+import { suggestOutfitsFor, type OutfitSuggestion } from "@/lib/ai/suggestOutfits";
+import { createThread, deleteThread } from "@/lib/chat";
+import { requireUserId } from "@/lib/currentUser";
+import { cleanText } from "@/lib/input";
+import { change, UserError, type ActionResult } from "@/lib/result";
+
+// Each of these spends one of the user's daily requests, so they only run when
+// asked for, never on page load.
+
+export async function suggestMatches(itemId: string): Promise<ActionResult<MatchSuggestion[]>> {
+  return runAi(async () => {
+    const userId = await requireUserId();
+    const id = cleanText(itemId, 100);
+    if (!id) throw new UserError("That item couldn't be found.");
+    await consumeAiQuota(userId);
+    return suggestMatchesFor(userId, id);
+  });
+}
+
+/** Outfit ideas, optionally around picked items and a short brief. */
+export async function suggestOutfits(input: {
+  brief?: string;
+  anchorItemIds?: string[];
+}): Promise<ActionResult<OutfitSuggestion[]>> {
+  return runAi(async () => {
+    const userId = await requireUserId();
+    const anchorItemIds = Array.isArray(input?.anchorItemIds)
+      ? input.anchorItemIds.filter((id): id is string => typeof id === "string").slice(0, 4)
+      : [];
+    await consumeAiQuota(userId);
+    return suggestOutfitsFor(userId, { brief: cleanText(input?.brief, 200), anchorItemIds });
+  });
+}
+
+/** Called when the first message is sent, so opening the page and leaving
+ * doesn't create an empty chat. */
+export async function startChatThread(): Promise<ActionResult<{ id: string }>> {
+  return runAi(async () => ({ id: await createThread(await requireUserId()) }));
+}
+
+export async function deleteChatThread(id: string): Promise<ActionResult> {
+  return change("Couldn't delete the chat", async (userId) => {
+    await deleteThread(userId, String(id));
+    return null;
+  }, { refresh: false });
+}

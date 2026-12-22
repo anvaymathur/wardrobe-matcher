@@ -1,22 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { createOutfit } from "@/lib/actions";
-import { Swipeable } from "@/app/_components/Swipeable";
+import { useRouter } from "next/navigation";
+import { createOutfit } from "@/lib/actions/outfits";
+import { categoryLabel as catLabel, type ItemSummary as Item } from "@/lib/types";
+import { ItemPhoto } from "./ItemPhoto";
+import { Swipeable } from "./Swipeable";
+import { Empty } from "./ui/Page";
+import { button, chip, panel } from "./ui/styles";
+import { useToast } from "./ui/Toast";
+import { useSave } from "./ui/useSave";
 
-type Item = {
-  id: string;
-  name: string;
-  imagePath: string | null;
-  category: string;
-  subtype: string;
-};
 type Pairing = { itemAId: string; itemBId: string; tier: number };
 
 // Head-to-toe display order.
 const DISPLAY_ORDER = ["OUTERWEAR", "TOP", "BOTTOM", "SHOES"] as const;
-const catLabel = (c: string) => c.charAt(0) + c.slice(1).toLowerCase();
+type Mode = "smart" | "random";
+type Picks = Record<string, string | null>;
 const pickRandom = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 export function Shuffler({ items, pairings }: { items: Item[]; pairings: Pairing[] }) {
@@ -42,187 +43,128 @@ export function Shuffler({ items, pairings }: { items: Item[]; pairings: Pairing
     return m;
   }, [pairings]);
 
-  const [mode, setMode] = useState<"smart" | "random">("smart");
-  const [included, setIncluded] = useState<Set<string>>(new Set(["TOP", "BOTTOM"]));
-  const [locked, setLocked] = useState<Set<string>>(new Set());
-  const [current, setCurrent] = useState<Record<string, string | null>>({});
-
-  const shuffle = useCallback(() => {
-    setCurrent((prev) => {
-      const next: Record<string, string | null> = {};
-      const order = DISPLAY_ORDER.filter((c) => included.has(c));
-      const anchor = included.has("TOP") ? "TOP" : order[0];
-
-      for (const cat of order) {
-        if (locked.has(cat) && prev[cat]) {
-          next[cat] = prev[cat];
+  /** Roll new picks, keeping locked ones. */
+  const roll = (mode: Mode, included: Set<string>, locked: Set<string>, prev: Picks): Picks => {
+    const next: Picks = {};
+    const order = DISPLAY_ORDER.filter((c) => included.has(c));
+    const anchor = included.has("TOP") ? "TOP" : order[0];
+    for (const cat of [...order].sort((a, b) => Number(b === anchor) - Number(a === anchor))) {
+      if (locked.has(cat) && prev[cat]) {
+        next[cat] = prev[cat];
+        continue;
+      }
+      const pool = byCat[cat] ?? [];
+      if (mode === "smart" && cat !== anchor && next[anchor]) {
+        const parts = (partners.get(next[anchor]!) ?? []).filter((pt) => itemById.get(pt.id)?.category === cat);
+        if (parts.length) {
+          // Stronger matches come up more often (tier 1 → 3×, tier 3 → 1×).
+          next[cat] = pickRandom(parts.flatMap((pt) => Array<string>(4 - pt.tier).fill(pt.id)));
           continue;
         }
-        const pool = byCat[cat] ?? [];
-        if (mode === "smart" && cat !== anchor && next[anchor]) {
-          const parts = (partners.get(next[anchor]!) ?? []).filter(
-            (pt) => itemById.get(pt.id)?.category === cat,
-          );
-          if (parts.length) {
-            // Weight better tiers more heavily (tier 1 → 3×, tier 2 → 2×, tier 3 → 1×).
-            const weighted: string[] = [];
-            for (const pt of parts) for (let i = 0; i < 4 - pt.tier; i++) weighted.push(pt.id);
-            next[cat] = pickRandom(weighted);
-            continue;
-          }
-        }
-        next[cat] = pool.length ? pickRandom(pool).id : null;
       }
-      return next;
-    });
-  }, [byCat, included, locked, mode, partners, itemById]);
+      next[cat] = pool.length ? pickRandom(pool).id : null;
+    }
+    return next;
+  };
 
-  // Roll on mount and whenever the mode or included categories change.
-  useEffect(() => {
-    shuffle();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, included]);
+  const [mode, setMode] = useState<Mode>("smart");
+  const [included, setIncluded] = useState<Set<string>>(new Set(["TOP", "BOTTOM"]));
+  const [locked, setLocked] = useState<Set<string>>(new Set());
+  // Empty until the first shuffle: random picks would differ between the server and the browser.
+  const [current, setCurrent] = useState<Picks>({});
+  const router = useRouter();
+  const toast = useToast();
+  const { save, saving } = useSave();
 
-  const toggleSet = (setter: typeof setIncluded, key: string) =>
-    setter((prev) => {
-      const n = new Set(prev);
-      if (n.has(key)) n.delete(key);
-      else n.add(key);
-      return n;
-    });
+  const shuffle = (nextMode = mode, nextIncluded = included) =>
+    setCurrent((prev) => roll(nextMode, nextIncluded, locked, prev));
+
+  const toggled = (set: Set<string>, key: string) => {
+    const next = new Set(set);
+    if (!next.delete(key)) next.add(key);
+    return next;
+  };
 
   const shownCats = DISPLAY_ORDER.filter((c) => included.has(c));
   const selectedIds = shownCats.map((c) => current[c]).filter(Boolean) as string[];
 
-  const saveFormRef = useRef<HTMLFormElement>(null);
-  const saveIfPossible = () => {
-    if (selectedIds.length > 0) saveFormRef.current?.requestSubmit();
+  const saveOutfit = () => {
+    if (selectedIds.length === 0) return;
+    save(() => createOutfit({ name: `Shuffle, ${new Date().toLocaleDateString()}`, itemIds: selectedIds }), {
+      onSuccess: ({ id }) => {
+        toast({ message: "Outfit saved" });
+        router.push(`/outfits/${id}`);
+      },
+    });
   };
 
-  const seg = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-      active ? "bg-foreground text-background" : "text-black/60 dark:text-white/60"
-    }`;
-  const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1.5 text-sm transition-colors ${
-      active
-        ? "border-foreground bg-foreground text-background"
-        : "border-black/15 hover:border-foreground dark:border-white/20"
-    }`;
-
   if (items.length === 0) {
-    return (
-      <p className="mt-6 rounded-lg border border-dashed border-black/15 px-6 py-16 text-center text-sm text-black/50 dark:border-white/20 dark:text-white/50">
-        Add some clothes to your closet, then come back to shuffle outfits.
-      </p>
-    );
+    return <Empty title="Nothing to shuffle yet">Add some clothes to your closet, then come back.</Empty>;
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 rounded-lg border border-black/15 p-1 dark:border-white/20">
-          <button type="button" onClick={() => setMode("smart")} className={seg(mode === "smart")}>
-            Smart
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        {(["smart", "random"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+              shuffle(m);
+            }}
+            className={chip(mode === m)}
+          >
+            {m === "smart" ? "Smart" : "Random"}
           </button>
-          <button type="button" onClick={() => setMode("random")} className={seg(mode === "random")}>
-            Random
+        ))}
+        {DISPLAY_ORDER.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={included.has(c)}
+            onClick={() => {
+              const next = toggled(included, c);
+              setIncluded(next);
+              shuffle(mode, next);
+            }}
+            className={chip(included.has(c))}
+          >
+            {catLabel(c)}
           </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {(["TOP", "BOTTOM", "SHOES", "OUTERWEAR"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => toggleSet(setIncluded, c)}
-              className={chip(included.has(c))}
-            >
-              {catLabel(c)}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
-      <Swipeable onSwipeLeft={shuffle} onSwipeRight={saveIfPossible} rotate className="flex flex-col gap-2">
-        {shownCats.map((cat) => {
-          const item = current[cat] ? itemById.get(current[cat]!) : null;
-          const isLocked = locked.has(cat);
-          return (
-            <div
-              key={cat}
-              className="flex items-center gap-3 rounded-lg border border-black/10 p-2 dark:border-white/15"
-            >
-              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-md bg-black/5 dark:bg-white/10">
-                {item?.imagePath ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.imagePath} alt={item.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full items-center justify-center px-1 text-center text-[11px] text-black/40 dark:text-white/40">
-                    {item ? "No photo" : `No ${catLabel(cat).toLowerCase()} yet`}
-                  </div>
-                )}
+      <Swipeable onSwipeLeft={() => shuffle()} onSwipeRight={saveOutfit} rotate>
+        <div className="flex flex-col gap-2">
+          {shownCats.map((cat) => {
+            const item = current[cat] ? itemById.get(current[cat]!) : null;
+            const isLocked = locked.has(cat);
+            return (
+              <div key={cat} className={`${panel} flex items-center gap-3 p-2`}>
+                {item ? <ItemPhoto item={item} sizes="96px" className="size-24 rounded-xl" /> : <span className="size-24 rounded-xl border-2 border-dashed border-line" />}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted">{catLabel(cat)}</p>
+                  <p className="truncate font-medium">{item?.name ?? "Nothing picked"}</p>
+                </div>
+                <button type="button" onClick={() => setLocked(toggled(locked, cat))} aria-pressed={isLocked} className={button(isLocked ? "primary" : "quiet", "sm")}>
+                  {isLocked ? "Locked" : "Lock"}
+                </button>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] uppercase tracking-wide text-black/40 dark:text-white/40">
-                  {catLabel(cat)}
-                </p>
-                {item ? (
-                  <Link href={`/items/${item.id}`} className="block truncate text-sm font-medium hover:underline">
-                    {item.name}
-                  </Link>
-                ) : (
-                  <p className="text-sm text-black/40 dark:text-white/40">—</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleSet(setLocked, cat)}
-                aria-pressed={isLocked}
-                aria-label={isLocked ? `Unlock ${catLabel(cat)}` : `Lock ${catLabel(cat)}`}
-                className={`flex h-9 w-9 items-center justify-center rounded-full text-base ${
-                  isLocked
-                    ? "bg-foreground text-background"
-                    : "text-black/40 hover:text-foreground dark:text-white/40"
-                }`}
-              >
-                {isLocked ? "🔒" : "🔓"}
-              </button>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </Swipeable>
 
-      <p className="text-center text-xs text-black/40 dark:text-white/40">
-        Swipe ← to shuffle · → to save
-      </p>
-
-      <button
-        type="button"
-        onClick={shuffle}
-        className="w-full rounded-full bg-foreground px-5 py-3.5 text-base font-semibold text-background transition-opacity hover:opacity-90"
-      >
-        🎲 Shuffle
+      <button type="button" onClick={() => shuffle()} className={button()}>
+        Shuffle
       </button>
-
-      <form ref={saveFormRef} action={createOutfit}>
-        <input type="hidden" name="name" value={`Shuffle · ${new Date().toLocaleDateString()}`} />
-        {selectedIds.map((id) => (
-          <input key={id} type="hidden" name="itemId" value={id} />
-        ))}
-        <button
-          type="submit"
-          disabled={selectedIds.length === 0}
-          className="w-full rounded-full border border-black/15 px-5 py-3 text-sm font-medium transition-colors hover:border-foreground disabled:opacity-40 dark:border-white/20"
-        >
-          Save as outfit
-        </button>
-      </form>
-
-      <Link
-        href="/builder"
-        className="text-center text-sm text-black/50 hover:underline dark:text-white/50"
-      >
-        Or browse matches for a specific item →
+      <button type="button" onClick={saveOutfit} disabled={selectedIds.length === 0 || saving} className={button("soft")}>
+        {saving ? "Saving…" : "Save as outfit"}
+      </button>
+      <Link href="/builder" className={button("quiet", "sm")}>
+        Browse matches for one item
       </Link>
     </div>
   );

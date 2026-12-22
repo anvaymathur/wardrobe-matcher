@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { suggestOutfitsFor } from "@/lib/ai/suggestOutfits";
 import { AliasTable, loadCloset } from "@/lib/ai/closet";
-import { AiUserError } from "@/lib/ai/guard";
+import { UserError } from "@/lib/result";
 import { jsonModel, promptText } from "./aiMock";
 import { USER_A, USER_B } from "./setup";
 
@@ -63,7 +63,7 @@ describe("AI outfit ideas", () => {
   it("asks for more items instead of calling the model on a near-empty closet", async () => {
     await prisma.item.create({ data: { name: "Tee", category: "TOP", subtype: "tee", userId: USER_A } });
     const model = jsonModel({ outfits: [] });
-    await expect(suggestOutfitsFor(USER_A, {}, model)).rejects.toBeInstanceOf(AiUserError);
+    await expect(suggestOutfitsFor(USER_A, {}, model)).rejects.toBeInstanceOf(UserError);
     expect(model.doGenerateCalls).toHaveLength(0);
   });
 });

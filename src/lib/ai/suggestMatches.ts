@@ -1,7 +1,8 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
+import { UserError } from "@/lib/result";
 import { AliasTable, closetIndex, describeItem, imagePart, loadCloset, type AiItem } from "./closet";
-import { AiUserError, STYLIST_POLICY } from "./guard";
+import { STYLIST_POLICY } from "./guard";
 import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
 
 export type MatchSuggestion = { itemId: string; strength: number; reason: string };
@@ -55,7 +56,7 @@ export async function suggestMatchesFor(
 ): Promise<MatchSuggestion[]> {
   const closet = await loadCloset(userId);
   const anchor = closet.items.find((i) => i.id === itemId);
-  if (!anchor) throw new AiUserError("That item couldn't be found.");
+  if (!anchor) throw new UserError("That item couldn't be found.");
 
   const matched = new Set((closet.pairings.get(itemId) ?? []).map((p) => p.otherId));
   const candidates = closet.items.filter(

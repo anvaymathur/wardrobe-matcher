@@ -1,8 +1,9 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 import { CATEGORIES } from "@/lib/types";
+import { UserError } from "@/lib/result";
 import { AliasTable, closetIndex, describeItem, imagePart, loadCloset, type Closet } from "./closet";
-import { AiUserError, STYLIST_POLICY } from "./guard";
+import { STYLIST_POLICY } from "./guard";
 import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
 
 export type OutfitSuggestion = { name: string; itemIds: string[]; reason: string };
@@ -75,7 +76,7 @@ export async function suggestOutfitsFor(
   model: LanguageModel = STYLIST_MODEL,
 ): Promise<OutfitSuggestion[]> {
   const closet = await loadCloset(userId);
-  if (closet.items.length < 2) throw new AiUserError("Add a few more items to your closet first.");
+  if (closet.items.length < 2) throw new UserError("Add a few more items to your closet first.");
 
   const aliases = new AliasTable(closet.items.map((i) => i.id));
   const owned = new Map(closet.items.map((i) => [i.id, i]));

@@ -1,15 +1,19 @@
 "use client";
 
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 
-/** Horizontal swipe wrapper. Follows the finger, and fires onSwipeLeft/Right
- * past the threshold. Decides horizontal vs vertical intent so vertical page
- * scrolling still works, and taps pass through to child buttons/links. */
+/**
+ * Follows a sideways drag and calls back once it passes the threshold. The
+ * position is written straight to the element, so nothing re-renders while a
+ * finger is down. Vertical scrolling and taps work as usual; a side without a
+ * callback doesn't move.
+ */
 export function Swipeable({
   onSwipeLeft,
   onSwipeRight,
-  threshold = 80,
+  threshold = 72,
   rotate = false,
+  behind,
   className = "",
   children,
 }: {
@@ -17,55 +21,70 @@ export function Swipeable({
   onSwipeRight?: () => void;
   threshold?: number;
   rotate?: boolean;
+  /** Shown underneath as the content slides away. */
+  behind?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
-  const [dx, setDx] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const axis = useRef<null | "h" | "v">(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; axis: null | "x" | "y"; dx: number } | null>(null);
+  const swiped = useRef(false);
 
-  const onDown = (e: PointerEvent) => {
-    start.current = { x: e.clientX, y: e.clientY };
-    axis.current = null;
-    setDragging(true);
+  const place = (dx: number, animate: boolean) => {
+    const el = surface.current;
+    if (!el) return;
+    el.style.transition = animate ? "transform 0.22s ease" : "none";
+    el.style.transform = dx ? `translateX(${dx}px)${rotate ? ` rotate(${dx * 0.03}deg)` : ""}` : "";
   };
-  const onMove = (e: PointerEvent) => {
-    if (!start.current) return;
-    const dX = e.clientX - start.current.x;
-    const dY = e.clientY - start.current.y;
-    if (axis.current === null && (Math.abs(dX) > 8 || Math.abs(dY) > 8)) {
-      axis.current = Math.abs(dX) > Math.abs(dY) ? "h" : "v";
-    }
-    if (axis.current === "h") setDx(dX);
+
+  const onPointerDown = (e: PointerEvent) => {
+    swiped.current = false;
+    if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, axis: null, dx: 0 };
   };
-  const finish = (e: PointerEvent) => {
-    if (!start.current) return;
-    const dX = e.clientX - start.current.x;
-    start.current = null;
-    setDragging(false);
-    if (axis.current === "h") {
-      if (dX > threshold) onSwipeRight?.();
-      else if (dX < -threshold) onSwipeLeft?.();
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      d.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (d.axis === "x") e.currentTarget.setPointerCapture(e.pointerId);
     }
-    axis.current = null;
-    setDx(0);
+    if (d.axis !== "x") return;
+    d.dx = (dx > 0 ? onSwipeRight : onSwipeLeft) ? dx : 0;
+    swiped.current = true;
+    place(d.dx, false);
+  };
+  const end = (commit: boolean) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.axis !== "x") return;
+    place(0, true);
+    if (commit && d.dx > threshold) onSwipeRight?.();
+    if (commit && d.dx < -threshold) onSwipeLeft?.();
   };
 
   return (
-    <div
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={finish}
-      onPointerCancel={finish}
-      style={{
-        transform: `translateX(${dx}px)${rotate ? ` rotate(${dx * 0.03}deg)` : ""}`,
-        transition: dragging ? "none" : "transform 0.25s ease",
-        touchAction: "pan-y",
-      }}
-      className={className}
-    >
-      {children}
+    <div className={`relative ${className}`}>
+      {behind}
+      <div
+        ref={surface}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={() => end(true)}
+        onPointerCancel={() => end(false)}
+        onDragStart={(e) => e.preventDefault()}
+        onClickCapture={(e) => {
+          // Letting go over a link at the end of a swipe shouldn't open it.
+          if (!swiped.current) return;
+          swiped.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        className="relative touch-pan-y"
+      >
+        {children}
+      </div>
     </div>
   );
 }

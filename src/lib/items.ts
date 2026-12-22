@@ -1,63 +1,66 @@
-import { prisma } from "@/lib/prisma";
-import { isCategory } from "@/lib/types";
 import { requireUserId } from "@/lib/currentUser";
-import type { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import type { ItemSummary } from "@/lib/types";
 
-export type ItemFilters = {
-  category?: string;
-  q?: string;
-  sort?: string; // "newest" (default) | "name" | "most-paired"
-  favorite?: boolean;
-  unpaired?: boolean;
-  collectionId?: string | null; // scope to a collection's items
+export const ITEM_SUMMARY = { id: true, name: true, imagePath: true, category: true, subtype: true } as const;
+
+export type ClosetItem = ItemSummary & {
+  color: string | null;
+  favorite: boolean;
+  matchCount: number;
+  collectionIds: string[];
 };
 
-/** Items for the closet, with optional search / filters / sort. */
-export async function getItems(filters: ItemFilters = {}) {
-  const { category, q, sort, favorite, unpaired, collectionId } = filters;
-
-  const where: Prisma.ItemWhereInput = { userId: await requireUserId() };
-  if (isCategory(category)) where.category = category;
-  if (collectionId) where.collections = { some: { collectionId } };
-  if (favorite) where.favorite = true;
-  if (unpaired) {
-    where.pairingsA = { none: {} };
-    where.pairingsB = { none: {} };
-  }
-  const term = q?.trim();
-  if (term) {
-    // SQLite LIKE is case-insensitive for ASCII, which is fine here.
-    where.OR = [
-      { name: { contains: term } },
-      { subtype: { contains: term } },
-      { color: { contains: term } },
-    ];
-  }
-
-  const items = await prisma.item.findMany({
-    where,
-    orderBy: sort === "name" ? { name: "asc" } : { createdAt: "desc" },
-    include: { _count: { select: { pairingsA: true, pairingsB: true } } },
+/** The whole closet, newest first. The closet page filters it in the browser. */
+export async function getClosetItems(): Promise<ClosetItem[]> {
+  const rows = await prisma.item.findMany({
+    where: { userId: await requireUserId() },
+    orderBy: { createdAt: "desc" },
+    select: {
+      ...ITEM_SUMMARY,
+      color: true,
+      favorite: true,
+      collections: { select: { collectionId: true } },
+      _count: { select: { pairingsA: true, pairingsB: true } },
+    },
   });
-
-  if (sort === "most-paired") {
-    const count = (i: (typeof items)[number]) => i._count.pairingsA + i._count.pairingsB;
-    return [...items].sort((a, b) => count(b) - count(a) || a.name.localeCompare(b.name));
-  }
-  return items;
+  return rows.map(({ collections, _count, ...item }) => ({
+    ...item,
+    matchCount: _count.pairingsA + _count.pairingsB,
+    collectionIds: collections.map((c) => c.collectionId),
+  }));
 }
 
-export type ClosetItem = Awaited<ReturnType<typeof getItems>>[number];
+/** Items for a picker, optionally limited to one collection. */
+export async function getItems({ collectionId }: { collectionId?: string | null } = {}): Promise<ItemSummary[]> {
+  return prisma.item.findMany({
+    where: {
+      userId: await requireUserId(),
+      collections: collectionId ? { some: { collectionId } } : undefined,
+    },
+    orderBy: { createdAt: "desc" },
+    select: ITEM_SUMMARY,
+  });
+}
 
 export async function getItem(id: string) {
-  const userId = await requireUserId();
-  return prisma.item.findFirst({ where: { id, userId } });
+  return prisma.item.findFirst({ where: { id, userId: await requireUserId() } });
 }
 
-/** How many items have no pairings at all — used for the "Unpaired" nudge. */
-export async function getUnpairedCount() {
+/** Where an item gets used: saved outfits, and the days it's planned on. */
+export async function getItemUsage(id: string) {
   const userId = await requireUserId();
-  return prisma.item.count({
-    where: { userId, pairingsA: { none: {} }, pairingsB: { none: {} } },
-  });
+  const [outfits, days] = await Promise.all([
+    prisma.outfit.findMany({
+      where: { userId, items: { some: { itemId: id } } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true },
+    }),
+    prisma.plannedDay.findMany({
+      where: { userId, items: { some: { itemId: id } } },
+      orderBy: { date: "desc" },
+      select: { date: true },
+    }),
+  ]);
+  return { outfits, dates: days.map((d) => d.date) };
 }

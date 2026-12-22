@@ -1,26 +1,18 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getItem } from "@/lib/items";
-import { updateItem } from "@/lib/actions";
 import { ItemForm } from "@/app/_components/ItemForm";
+import { Page } from "@/app/_components/ui/Page";
+import { getItem } from "@/lib/items";
 
-export default async function EditItemPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const item = await getItem(id);
+export const metadata: Metadata = { title: "Edit item" };
+
+export default async function EditItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const item = await getItem((await params).id);
   if (!item) notFound();
-
+  const { id, name, category, subtype, color, notes, sourceUrl, imagePath } = item;
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-8">
-      <Link href="/" className="inline-block py-1 text-sm text-black/50 hover:underline dark:text-white/50">
-        ← Back to closet
-      </Link>
-      <h1 className="mb-6 mt-3 text-2xl font-semibold tracking-tight">Edit item</h1>
-
-      <ItemForm action={updateItem} defaults={item} submitLabel="Save changes" />
-    </div>
+    <Page title="Edit item" back={{ href: `/items/${id}`, label: name }} width="narrow">
+      <ItemForm item={{ id, name, category, subtype, color, notes, sourceUrl, imagePath }} />
+    </Page>
   );
 }

@@ -6,7 +6,7 @@ const INLINE = /(\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[
 
 function Anchor({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2">
       {children}
     </a>
   );
@@ -79,5 +79,5 @@ export function ChatText({ text, allowedLinks }: { text: string; allowedLinks?: 
   flushParagraph();
   flushList();
 
-  return <div className="space-y-2 text-sm leading-relaxed">{blocks}</div>;
+  return <div className="max-w-prose space-y-2.5 leading-relaxed">{blocks}</div>;
 }

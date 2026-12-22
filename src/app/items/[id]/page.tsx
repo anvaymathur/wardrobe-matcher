@@ -1,89 +1,104 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getItem } from "@/lib/items";
-import { getMatchEditorData } from "@/lib/pairings";
-import { MatchEditor } from "@/app/_components/MatchEditor";
+import { DeleteButton } from "@/app/_components/DeleteButton";
 import { FavoriteButton } from "@/app/_components/FavoriteButton";
+import { ItemPhoto } from "@/app/_components/ItemPhoto";
+import { MatchEditor } from "@/app/_components/MatchEditor";
+import { ChatIcon, EditIcon, LinkIcon, OutfitIcon } from "@/app/_components/ui/icons";
+import { Page, PageTitle, SectionTitle } from "@/app/_components/ui/Page";
+import { button } from "@/app/_components/ui/styles";
+import { getItem, getItemUsage } from "@/lib/items";
 import { storeName } from "@/lib/links";
+import { getMatchEditorData } from "@/lib/pairings";
+import { getToday } from "@/lib/today";
+import { categoryLabel } from "@/lib/types";
+import { dayName, monthDay } from "@/lib/weekDates";
 
-export default async function ItemDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const item = await getItem(id);
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: (await getItem((await params).id))?.name ?? "Item" };
+}
+
+const day = (date: string) => `${dayName(date)}, ${monthDay(date)}`;
+
+export default async function ItemPage({ params }: Props) {
+  const item = await getItem((await params).id);
   if (!item) notFound();
+  const [{ others, matched }, usage, today] = await Promise.all([getMatchEditorData(item), getItemUsage(item.id), getToday()]);
 
-  const { others, matched } = await getMatchEditorData(item);
-  const matchCount = Object.keys(matched).length;
+  // Newest first, so the next day it's planned for is the last one still ahead.
+  const next = usage.dates.filter((d) => d >= today).at(-1);
+  const last = usage.dates.find((d) => d < today);
+  const facts = [
+    ["Type", `${categoryLabel(item.category)}, ${item.subtype}`],
+    ["Color", item.color],
+    ["Next planned", next && (next === today ? "Today" : day(next))],
+    ["Last planned", last && day(last)],
+  ].filter((f): f is [string, string] => Boolean(f[1]));
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      <Link href="/" className="inline-block py-1 text-sm text-black/50 hover:underline dark:text-white/50">
-        ← Back to closet
-      </Link>
-
-      <div className="mt-4 flex flex-col gap-6 sm:flex-row">
-        <div className="relative h-48 w-48 shrink-0 overflow-hidden rounded-lg bg-black/5 dark:bg-white/10">
-          {item.imagePath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.imagePath} alt={item.name} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-black/40 dark:text-white/40">
-              No photo
-            </div>
-          )}
-          <div className="absolute right-2 top-2">
-            <FavoriteButton id={item.id} favorite={item.favorite} />
-          </div>
+    <Page back={{ href: "/", label: "Closet" }} width="medium">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-8">
+        <div className="relative">
+          <ItemPhoto item={item} eager sizes="(min-width: 640px) 288px, 100vw" className="aspect-square rounded-3xl" />
+          <span className="absolute right-3 top-3">
+            <FavoriteButton id={item.id} name={item.name} favorite={item.favorite} />
+          </span>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
-          <p className="text-sm text-black/60 dark:text-white/60">
-            {item.category.charAt(0) + item.category.slice(1).toLowerCase()} · {item.subtype}
-            {item.color ? ` · ${item.color}` : ""}
-          </p>
-          {item.notes && <p className="mt-2 text-sm text-black/70 dark:text-white/70">{item.notes}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium">
-            <Link href={`/items/${item.id}/edit`} className="text-black/60 hover:underline dark:text-white/60">
-              Edit item
+        <div className="min-w-0">
+          <PageTitle>{item.name}</PageTitle>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            {usage.outfits.length > 0 && (
+              <>
+                <dt className="text-muted">Outfits</dt>
+                <dd className="flex flex-wrap gap-x-3">
+                  {usage.outfits.slice(0, 4).map((o) => (
+                    <Link key={o.id} href={`/outfits/${o.id}`} className="font-medium text-accent hover:underline">
+                      {o.name}
+                    </Link>
+                  ))}
+                  {usage.outfits.length > 4 && <span className="text-muted">and {usage.outfits.length - 4} more</span>}
+                </dd>
+              </>
+            )}
+          </dl>
+          {item.notes && <p className="mt-3 max-w-prose whitespace-pre-line">{item.notes}</p>}
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link href={`/outfits/new?with=${item.id}`} className={button("primary", "sm")}>
+              <OutfitIcon className="size-4.5" /> Build an outfit
             </Link>
-            <Link
-              href={`/outfits/new?anchor=${item.id}`}
-              className="text-violet-700 hover:underline dark:text-violet-300"
-            >
-              ✨ Build an outfit with this
+            <Link href={`/assistant/new?tag=${item.id}`} className={button("soft", "sm")}>
+              <ChatIcon className="size-4.5" /> Ask the stylist
             </Link>
-            <Link href={`/assistant/new?tag=${item.id}`} className="text-violet-700 hover:underline dark:text-violet-300">
-              Ask the stylist
+          </div>
+          <div className="-ml-3 mt-1 flex flex-wrap">
+            <Link href={`/items/${item.id}/edit`} className={button("quiet", "sm")}>
+              <EditIcon className="size-4.5" /> Edit
             </Link>
             {item.sourceUrl && (
-              <a
-                href={item.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-black/60 hover:underline dark:text-white/60"
-              >
-                View product on {storeName(item.sourceUrl)} ↗
+              <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className={button("quiet", "sm")}>
+                <LinkIcon className="size-4.5" /> {storeName(item.sourceUrl)}
               </a>
             )}
+            <DeleteButton kind="item" id={item.id} name={item.name} then="/" />
           </div>
         </div>
       </div>
 
       <section className="mt-10">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold">Matches</h2>
-          {matchCount > 0 && (
-            <span className="text-sm text-black/45 dark:text-white/45">
-              {matchCount} paired
-            </span>
-          )}
-        </div>
-        <MatchEditor itemId={item.id} others={others} initialMatched={matched} />
+        <SectionTitle aside="Tap to match">Goes with</SectionTitle>
+        <MatchEditor key={item.id} itemId={item.id} others={others} initialMatched={matched} />
       </section>
-    </div>
+    </Page>
   );
 }

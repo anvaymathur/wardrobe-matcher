@@ -2,17 +2,18 @@ import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Pin the workspace root to this project. Without this, a stray lockfile in a
-// parent directory makes Next infer the wrong root (see the multi-lockfile warning).
-const projectRoot = path.dirname(fileURLToPath(import.meta.url));
-
 const nextConfig: NextConfig = {
-  turbopack: {
-    root: projectRoot,
+  // Pin the workspace root: a stray lockfile in a parent folder makes Next guess wrong.
+  turbopack: { root: path.dirname(fileURLToPath(import.meta.url)) },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    // Vercel's free plan has a monthly allowance of resized images, so offer few
+    // sizes and keep each one for a month. (Uploaded photos never change.)
+    imageSizes: [96, 192, 384],
+    deviceSizes: [640, 1080],
+    qualities: [75],
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
-  // Item photos upload directly from the browser to Vercel Blob (see
-  // /api/blob/upload), so nothing large flows through a Server Action and the
-  // default body limit is fine.
 };
 
 export default nextConfig;

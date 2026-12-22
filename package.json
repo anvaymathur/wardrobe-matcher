@@ -11,6 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "demo": "node scripts/demo.mjs",
+    "check": "node scripts/check.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {

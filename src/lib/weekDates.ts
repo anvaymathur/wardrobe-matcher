@@ -1,8 +1,6 @@
-// Pure date math for the planner — no database imports, so client components
-// (the week carousel) can compute day keys and labels without a round trip.
-//
-// A "day key" is a timezone-free calendar day, "YYYY-MM-DD". All date math runs
-// in UTC so it never drifts across DST; only todayKey() reads the local calendar.
+// Date math for the planner, free of server imports so client components can use
+// it. A "day key" is a calendar day with no time zone, "YYYY-MM-DD"; math runs in
+// UTC so daylight saving never shifts it.
 
 export function keyToDate(key: string): Date {
   const [y, m, d] = key.split("-").map(Number);
@@ -19,33 +17,48 @@ export function addDays(key: string, n: number): string {
   return dateToKey(d);
 }
 
-export function todayKey(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+/** Today's key in `timeZone`, or wherever this code is running. */
+export function todayKey(timeZone?: string, now = new Date()): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  const format = (tz?: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  try {
+    return format(timeZone);
+  } catch {
+    return format(); // unknown time zone name
+  }
 }
 
 /** The Monday of the week containing `key`. */
 export function weekStartKey(key: string): string {
-  const dow = keyToDate(key).getUTCDay(); // 0=Sun … 6=Sat
-  const sinceMonday = (dow + 6) % 7;
+  const sinceMonday = (keyToDate(key).getUTCDay() + 6) % 7;
   return addDays(key, -sinceMonday);
 }
 
-export function isValidKey(key: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(key) && !Number.isNaN(keyToDate(key).getTime());
+/** True only for real days: "2026-02-31" has the right shape but isn't one. */
+export function isValidKey(key: unknown): key is string {
+  if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const date = keyToDate(key);
+  return !Number.isNaN(date.getTime()) && dateToKey(date) === key;
 }
 
-const dayNameFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
-const monthDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const formatter = (options: Intl.DateTimeFormatOptions) => {
+  const fmt = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
+  return (key: string) => fmt.format(keyToDate(key));
+};
 
-export const dayName = (key: string) => dayNameFmt.format(keyToDate(key));
-export const monthDay = (key: string) => monthDayFmt.format(keyToDate(key));
-export const weekLabel = (startKey: string) =>
-  `${monthDayFmt.format(keyToDate(startKey))} – ${monthDayFmt.format(keyToDate(addDays(startKey, 6)))}`;
+export const dayName = formatter({ weekday: "short" });
+export const longDayName = formatter({ weekday: "long" });
+export const monthDay = formatter({ month: "short", day: "numeric" });
+export const weekLabel = (startKey: string) => `${monthDay(startKey)} – ${monthDay(addDays(startKey, 6))}`;
+
+/** "This week", "Next week", "Last week", or the date range. */
+export function weekTitle(startKey: string, todayStart: string): string {
+  if (startKey === todayStart) return "This week";
+  if (startKey === addDays(todayStart, 7)) return "Next week";
+  if (startKey === addDays(todayStart, -7)) return "Last week";
+  return weekLabel(startKey);
+}
 
 /** The 7 day keys of the week starting at `startKey` (a Monday). */
-export const weekDays = (startKey: string) =>
-  Array.from({ length: 7 }, (_, i) => addDays(startKey, i));
+export const weekDays = (startKey: string) => Array.from({ length: 7 }, (_, i) => addDays(startKey, i));

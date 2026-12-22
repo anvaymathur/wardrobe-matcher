@@ -1,35 +1,31 @@
 import { cookies } from "next/headers";
-import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/currentUser";
+import { prisma } from "@/lib/prisma";
 
 /** All collections, newest first, with an item count. */
 export async function getCollections() {
-  const userId = await requireUserId();
-  return prisma.collection.findMany({
-    where: { userId },
+  const rows = await prisma.collection.findMany({
+    where: { userId: await requireUserId() },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { items: true } } },
+    select: { id: true, name: true, _count: { select: { items: true } } },
   });
+  return rows.map(({ _count, ...c }) => ({ ...c, itemCount: _count.items }));
 }
 
 export async function getCollection(id: string) {
-  const userId = await requireUserId();
-  return prisma.collection.findFirst({
-    where: { id, userId },
-    include: { items: { include: { item: true } } },
+  const row = await prisma.collection.findFirst({
+    where: { id, userId: await requireUserId() },
+    select: { id: true, name: true, items: { select: { itemId: true } } },
   });
+  return row && { id: row.id, name: row.name, itemIds: row.items.map((i) => i.itemId) };
 }
 
-/** The active collection id from the cookie, or null for "All". */
-export async function getActiveCollectionId(): Promise<string | null> {
-  const v = (await cookies()).get("collection")?.value;
-  return v && v !== "all" ? v : null;
-}
-
-/** The active collection (null if "All", not owned, or since deleted). */
+/** The collection the closet is switched to, or null for everything. */
 export async function getActiveCollection() {
-  const id = await getActiveCollectionId();
-  if (!id) return null;
-  const userId = await requireUserId();
-  return prisma.collection.findFirst({ where: { id, userId } });
+  const id = (await cookies()).get("collection")?.value;
+  if (!id || id === "all") return null;
+  return prisma.collection.findFirst({
+    where: { id, userId: await requireUserId() },
+    select: { id: true, name: true },
+  });
 }
