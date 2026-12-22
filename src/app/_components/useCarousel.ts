@@ -53,6 +53,7 @@ export function useCarousel(onSettle: (step: 1 | -1) => void) {
     const d = drag.current;
     drag.current = null;
     if (d?.axis !== "x") return;
+    window.setTimeout(() => (dragged.current = false)); // only the click this drag causes is ignored
     const distance = Math.abs(d.dx);
     const speed = distance / Math.max(1, performance.now() - d.t);
     if (commit && (distance > COMMIT_PX || (distance > FLICK_PX && speed > FLICK_SPEED))) go(d.dx < 0 ? 1 : -1);

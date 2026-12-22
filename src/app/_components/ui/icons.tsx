@@ -39,7 +39,7 @@ export const LinkIcon = icon(<path d="M8 16 17 7M9.5 7H17v7.5" />);
 export const CameraIcon = icon(<><path d="M4 8h3.5l1.6-2.5h5.8L16.5 8H20v11H4V8Z" /><circle cx="12" cy="13" r="3.25" /></>);
 export const RepeatOffIcon = icon(<><circle cx="12" cy="12" r="8.25" /><path d="m6.2 6.2 11.6 11.6" /></>);
 /** A needle and thread: anything the AI stylist does. */
-export const StylistIcon = icon(<path d="M20 4 10.5 13.5M20 4l-1.8 4.6L10.5 13.5l4.9-7.7L20 4ZM10.5 13.5c-2.5 2-6.5.2-6.5 3 0 2.5 4.5 1 5.5 2.5.7 1-.5 1.7-1.5 1.5" />);
+export const StylistIcon = icon(<><path d="M4 20 15.6 8.4" /><circle cx="17.4" cy="6.6" r="2.6" /><path d="M19.4 8.3c2 3.4-3.6 3.6-3.4 6.4.2 2.6 3.5 1.6 3 4-.4 1.8-3 1.7-4.5.8" /></>);
 
 export function StarIcon({ filled = false, className = "size-5" }: { filled?: boolean; className?: string }) {
   return (

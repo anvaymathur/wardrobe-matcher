@@ -59,6 +59,7 @@ export function Swipeable({
     const d = drag.current;
     drag.current = null;
     if (d?.axis !== "x") return;
+    window.setTimeout(() => (swiped.current = false)); // only the click this swipe causes is ignored
     place(0, true);
     if (commit && d.dx > threshold) onSwipeRight?.();
     if (commit && d.dx < -threshold) onSwipeLeft?.();

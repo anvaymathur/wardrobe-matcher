@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isValidKey, todayKey, weekStartKey, weekTitle } from "@/lib/weekDates";
+import { addDays, isValidKey, todayKey, weekLabel, weekStartKey, weekTitle } from "@/lib/weekDates";
 
 describe("week dates", () => {
   it("uses the person's time zone for today, not the server's", () => {
@@ -21,8 +21,11 @@ describe("week dates", () => {
   });
 
   it("names nearby weeks", () => {
+    expect(weekLabel("2026-12-14")).toBe("Dec 14 – 20");
+    expect(weekLabel("2026-12-28")).toBe("Dec 28 – Jan 3");
     expect(weekTitle("2026-09-07", "2026-09-07")).toBe("This week");
     expect(weekTitle("2026-09-14", "2026-09-07")).toBe("Next week");
-    expect(weekTitle("2026-09-21", "2026-09-07")).toBe("Sep 21 – Sep 27");
+    expect(weekTitle("2026-08-17", "2026-09-07")).toBe("3 weeks ago");
+    expect(weekTitle("2026-09-21", "2026-09-07")).toBe("2 weeks ahead");
   });
 });

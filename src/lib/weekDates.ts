@@ -50,14 +50,20 @@ const formatter = (options: Intl.DateTimeFormatOptions) => {
 export const dayName = formatter({ weekday: "short" });
 export const longDayName = formatter({ weekday: "long" });
 export const monthDay = formatter({ month: "short", day: "numeric" });
-export const weekLabel = (startKey: string) => `${monthDay(startKey)} – ${monthDay(addDays(startKey, 6))}`;
+/** "Dec 14 – 20", or "Dec 28 – Jan 3" across months. */
+export function weekLabel(startKey: string): string {
+  const end = addDays(startKey, 6);
+  const sameMonth = end.slice(0, 7) === startKey.slice(0, 7);
+  return `${monthDay(startKey)} – ${sameMonth ? Number(end.slice(8)) : monthDay(end)}`;
+}
 
-/** "This week", "Next week", "Last week", or the date range. */
+/** "This week", "Next week", "Last week", or "3 weeks ahead". */
 export function weekTitle(startKey: string, todayStart: string): string {
   if (startKey === todayStart) return "This week";
   if (startKey === addDays(todayStart, 7)) return "Next week";
   if (startKey === addDays(todayStart, -7)) return "Last week";
-  return weekLabel(startKey);
+  const weeks = Math.round((keyToDate(startKey).getTime() - keyToDate(todayStart).getTime()) / (7 * 86_400_000));
+  return weeks > 0 ? `${weeks} weeks ahead` : `${-weeks} weeks ago`;
 }
 
 /** The 7 day keys of the week starting at `startKey` (a Monday). */

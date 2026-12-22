@@ -1,7 +1,7 @@
 import { requireUserId } from "@/lib/currentUser";
 import { ITEM_SUMMARY } from "@/lib/items";
 import { prisma } from "@/lib/prisma";
-import type { ItemSummary } from "@/lib/types";
+import { headToToe, type ItemSummary } from "@/lib/types";
 import { addDays, weekStartKey } from "@/lib/weekDates";
 
 export type DayPlan = { note: string | null; items: ItemSummary[] };
@@ -14,7 +14,7 @@ export async function getPlansForRange(startKey: string, weeks: number): Promise
     where: { userId: await requireUserId(), date: { gte: startKey, lt: addDays(startKey, weeks * 7) } },
     select: { date: true, note: true, items: { select: { item: { select: ITEM_SUMMARY } } } },
   });
-  return Object.fromEntries(rows.map((p) => [p.date, { note: p.note, items: p.items.map((i) => i.item) }]));
+  return Object.fromEntries(rows.map((p) => [p.date, { note: p.note, items: headToToe(p.items.map((i) => i.item)) }]));
 }
 
 /** Items marked "don't repeat" for the week containing `date`. */

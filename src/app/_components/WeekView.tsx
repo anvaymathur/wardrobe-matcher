@@ -109,35 +109,40 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
       onSuccess: ({ id }) => toast({ message: "Saved to outfits", link: { href: `/outfits/${id}/edit`, label: "Name it" } }),
     });
 
-  const arrow = "grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink";
-  const title = weekTitle(week, thisWeek);
+  const neighbour = "flex min-h-11 min-w-0 flex-1 items-center gap-0.5 text-sm text-muted hover:text-ink";
 
   return (
     <>
-      <header className="mb-4 flex items-center justify-between gap-2">
-        <div className="min-w-0" aria-live="polite">
-          <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight">{title}</h1>
-          {title !== weekLabel(week) && <p className="text-muted">{weekLabel(week)}</p>}
-        </div>
-        <div className="flex items-center">
-          {week !== thisWeek && (
-            <button type="button" onClick={backToThisWeek} className={button("soft", "sm")}>
-              This week
-            </button>
-          )}
-          <button type="button" onClick={() => go(-1)} aria-label="Previous week" className={arrow}>
-            <ChevronLeftIcon />
+      <header className="flex min-h-11 items-center justify-between gap-3">
+        <h1 aria-live="polite" className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight">
+          {weekTitle(week, thisWeek)}
+        </h1>
+        {week !== thisWeek && (
+          <button type="button" onClick={backToThisWeek} className={button("soft", "sm")}>
+            Back to this week
           </button>
-          <button type="button" onClick={() => go(1)} aria-label="Next week" className={`${arrow} -mr-2.5`}>
-            <ChevronRightIcon />
-          </button>
-        </div>
+        )}
       </header>
 
+      {/* Naming the weeks on either side shows that the page carries on sideways,
+          and gives a mouse something to click. */}
+      <nav aria-label="Weeks" className="mb-2 flex items-center gap-3">
+        <button type="button" onClick={() => go(-1)} aria-label={`Previous week, ${weekLabel(addDays(week, -7))}`} className={`${neighbour} -ml-1`}>
+          <ChevronLeftIcon className="size-4" />
+          <span className="truncate">{weekLabel(addDays(week, -7))}</span>
+        </button>
+        <span className="shrink-0 text-sm font-semibold">{weekLabel(week)}</span>
+        <button type="button" onClick={() => go(1)} aria-label={`Next week, ${weekLabel(addDays(week, 7))}`} className={`${neighbour} -mr-1 justify-end`}>
+          <span className="truncate">{weekLabel(addDays(week, 7))}</span>
+          <ChevronRightIcon className="size-4" />
+        </button>
+      </nav>
+
       {swapFrom && (
-        <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-raised py-2 pl-4 pr-2">
-          <p>
-            Swap <strong className="font-semibold">{dayName(swapFrom)}</strong> with which day? You can change weeks too.
+        // Floats, so the days don't jump as it appears.
+        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-line bg-surface py-2 pl-4 pr-2 shadow-lg sm:bottom-6">
+          <p className="text-sm leading-snug">
+            Swap <strong className="font-semibold">{dayName(swapFrom)}</strong> with which day? You can swipe to other weeks too.
           </p>
           <button type="button" onClick={() => setSwapFrom(null)} className={button("quiet", "sm")}>
             Cancel

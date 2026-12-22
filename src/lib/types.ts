@@ -44,6 +44,12 @@ export function isValidTier(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= MIN_TIER && value <= MAX_TIER;
 }
 
+/** Items in the order they're worn: top, bottom, outerwear, shoes. */
+export function headToToe<T extends { category: string }>(items: T[]): T[] {
+  const rank = (i: T) => (CATEGORIES as readonly string[]).indexOf(i.category);
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Group items by category in display order, skipping empty groups. */
 export function groupByCategory<T extends { category: string }>(items: T[]) {
   return CATEGORIES.map((category) => ({

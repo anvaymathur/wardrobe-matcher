@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wardrobe Matcher
 
-## Getting Started
+Keep track of your clothes, what goes with what, and what to wear this week. Built for phones; installs as an app from the browser.
 
-First, run the development server:
+- **Closet:** photos, search, filters, favorites, and collections (a smaller closet, like what you're packing).
+- **Matches:** tap to pair items and set how strong the match is.
+- **Outfits:** save combinations and drop them onto a day.
+- **Week:** swipe between weeks, add notes, swap days, stop pieces repeating.
+- **Stylist:** AI match and outfit ideas, and a chat that knows your closet and can shop with real links.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run demo    # sample clothes, throwaway database, no Google setup
+npm run dev     # your own .env (copy .env.example), then `npx prisma db push`
+npm run check   # types, lint and tests together
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run demo` prints a line to paste into the browser console, which signs you in as the demo user.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it fits together
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Where | What |
+| --- | --- |
+| `src/proxy.ts` | Sends signed-out visitors to sign in |
+| `src/lib/*.ts` | Reads. Every query is limited to `requireUserId()` |
+| `src/lib/actions/` | Writes. Each goes through `change()`, which checks the user, refreshes pages and returns `{ ok, data \| error }` |
+| `src/lib/ai/` | Stylist prompts, limits (`models.ts`) and safety rules (`guard.ts`) |
+| `src/app/_components/ui/` | Shared look: colors are in `globals.css`, class recipes in `styles.ts` |
+| `scripts/migrate-turso.mjs` | Applies schema changes to the live database during the Vercel build |
 
-## Learn More
+Next.js 16 · Prisma 7 on SQLite (local) and Turso (live) · Auth.js with Google · Vercel Blob · AI SDK 7.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Shuffle and the outfit builder are switched off in `src/lib/features.ts`; the code still works.
