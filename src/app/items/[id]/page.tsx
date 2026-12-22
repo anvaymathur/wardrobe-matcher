@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AwayControls } from "@/app/_components/AwayControls";
 import { DeleteButton } from "@/app/_components/DeleteButton";
 import { FavoriteButton } from "@/app/_components/FavoriteButton";
 import { ItemPhoto } from "@/app/_components/ItemPhoto";
@@ -80,6 +81,9 @@ export default async function ItemPage({ params }: Props) {
             <Link href={`/assistant/new?tag=${item.id}`} className={button("soft", "sm")}>
               <ChatIcon className="size-4.5" /> Ask the stylist
             </Link>
+          </div>
+          <div className="mt-2">
+            <AwayControls id={item.id} away={item.away} />
           </div>
           <div className="-ml-3 mt-1 flex flex-wrap">
             <Link href={`/items/${item.id}/edit`} className={button("quiet", "sm")}>

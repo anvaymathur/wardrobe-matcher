@@ -9,10 +9,10 @@ import { button } from "./ui/styles";
 export type PhotoChange = File | "remove" | null;
 
 /** Pick, paste or drop a photo. */
-export function PhotoField({ current, onChange }: { current: string | null; onChange: (photo: PhotoChange) => void }) {
+export function PhotoField({ current, preview: given, onChange }: { current: string | null; /** A new photo the form already has, to show at first. */ preview?: string; onChange: (photo: PhotoChange) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const objectUrl = useRef<string | null>(null);
-  const [preview, setPreview] = useState(current);
+  const [preview, setPreview] = useState(given ?? current);
   const [dragging, setDragging] = useState(false);
   const [reading, setReading] = useState(false);
 

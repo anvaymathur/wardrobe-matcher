@@ -9,7 +9,7 @@ import { StylistPanel } from "./StylistPanel";
 import { button, field } from "./ui/styles";
 
 /** Asks the stylist for complete outfits, built around anything already picked. */
-export function OutfitIdeas({ items, selected, onUse }: { items: ItemSummary[]; selected: string[]; onUse: (outfit: OutfitSuggestion) => void }) {
+export function OutfitIdeas({ items, selected, weather, onUse }: { items: ItemSummary[]; selected: string[]; /** That day's forecast, for the stylist. */ weather?: string; onUse: (outfit: OutfitSuggestion) => void }) {
   const [brief, setBrief] = useState("");
   const [ideas, setIdeas] = useState<OutfitSuggestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,13 +20,13 @@ export function OutfitIdeas({ items, selected, onUse }: { items: ItemSummary[]; 
   const ask = () =>
     startTransition(async () => {
       setError(null);
-      const result = await suggestOutfits({ brief, anchorItemIds: picked }).catch(() => null);
+      const result = await suggestOutfits({ brief, weather, anchorItemIds: picked }).catch(() => null);
       if (result?.ok) setIdeas(result.data);
       else setError(result?.error ?? "The stylist couldn't be reached. Check your connection.");
     });
 
   return (
-    <StylistPanel title="Want an idea?" intro={picked.length ? "Ideas will be built around what you've picked." : "Say what it's for, or just ask."} error={error}>
+    <StylistPanel title="Want an idea?" intro={picked.length ? "Ideas will be built around what you've picked." : weather ? "Say what it's for, or just ask. It knows the forecast." : "Say what it's for, or just ask."} error={error}>
       <form
         className="flex gap-2"
         onSubmit={(e) => {

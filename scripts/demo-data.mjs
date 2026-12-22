@@ -66,6 +66,7 @@ export async function prepareDemo(file) {
       id, name, category, subtype, color, userId: "demo",
       imagePath: fill ? `/uploads/demo-${id}.jpg` : null,
       favorite: id === "oxford" ? 1 : 0,
+      away: { sweater: "WASH", coat: "STORAGE" }[id] ?? null,
       createdAt: new Date(Date.now() - i * 60_000).toISOString(),
     });
   }

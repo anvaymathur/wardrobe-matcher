@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createItem, deleteItem, setFavorite, updateItem, type ItemInput } from "@/lib/actions/items";
+import { createItem, deleteItem, setAway, setFavorite, updateItem, type ItemInput } from "@/lib/actions/items";
 import { getClosetItems, getItems, getItemUsage } from "@/lib/items";
 import { prisma } from "@/lib/prisma";
 import { blob, cookieStore, setCurrentUser, USER_A, USER_B } from "./setup";
@@ -96,6 +96,20 @@ describe("reading items", () => {
     const usage = await getItemUsage(id);
     expect(usage.outfits.map((o) => o.name)).toEqual(["Friday"]);
     expect(usage.dates).toEqual(["2026-09-07"]);
+  });
+});
+
+describe("in the wash and stored", () => {
+  it("marks several at once, and only the user's own", async () => {
+    const mine = await seed();
+    const theirs = await seed({ userId: USER_B });
+    expect((await setAway([mine.id, theirs.id], "WASH")).ok).toBe(true);
+    const rows = await prisma.item.findMany({ select: { id: true, away: true } });
+    expect(rows.find((r) => r.id === mine.id)?.away).toBe("WASH");
+    expect(rows.find((r) => r.id === theirs.id)?.away).toBeNull();
+    await setAway([mine.id], null);
+    expect((await getClosetItems())[0].away).toBeNull();
+    expect((await setAway([mine.id], "MOON" as never)).ok).toBe(false);
   });
 });
 

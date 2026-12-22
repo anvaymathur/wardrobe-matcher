@@ -25,3 +25,12 @@ export async function getWeekBlocks(date: string): Promise<string[]> {
   });
   return rows.map((r) => r.itemId);
 }
+
+/** Every item on every planned day, for wear counts. */
+export async function getWears(): Promise<{ itemId: string; date: string }[]> {
+  const rows = await prisma.plannedDayItem.findMany({
+    where: { plannedDay: { userId: await requireUserId() } },
+    select: { itemId: true, plannedDay: { select: { date: true } } },
+  });
+  return rows.map((r) => ({ itemId: r.itemId, date: r.plannedDay.date }));
+}

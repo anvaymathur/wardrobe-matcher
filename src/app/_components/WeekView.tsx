@@ -9,7 +9,9 @@ import { ChevronLeftIcon, ChevronRightIcon } from "./ui/icons";
 import { button } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
+import { FillWeek } from "./FillWeek";
 import { useCarousel } from "./useCarousel";
+import { useForecast } from "./useForecast";
 import { useToday } from "./useToday";
 import { WeekDay } from "./WeekDay";
 
@@ -32,6 +34,7 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
   const [plans, setPlans] = useState(initialPlans);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
   const loaded = useRef(new Set([addDays(initialStart, -7), initialStart, addDays(initialStart, 7)]));
+  const { forecast } = useForecast();
   const toast = useToast();
   const { save } = useSave();
 
@@ -109,6 +112,8 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
       onSuccess: ({ id }) => toast({ message: "Saved to outfits", link: { href: `/outfits/${id}/edit`, label: "Name it" } }),
     });
 
+  // Only days still ahead, and only once the week's own plans are in.
+  const empty = weekDays(week).filter((date) => date >= today && !plans[date]?.items.length && !plans[date]?.note);
   const neighbour = "flex min-h-11 min-w-0 flex-1 items-center gap-0.5 text-sm text-muted hover:text-ink";
 
   return (
@@ -162,6 +167,7 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
                     date={date}
                     isToday={date === today}
                     plan={plans[date]}
+                    forecast={forecast}
                     swap={!swapFrom ? "off" : swapFrom === date ? "source" : "target"}
                     onSwap={() => swap(date)}
                     onClear={() => clear(date)}
@@ -173,6 +179,9 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
           ))}
         </div>
       </div>
+      {empty.length > 0 && !swapFrom && (
+        <FillWeek key={week} empty={empty} forecast={forecast} onSaved={(days) => setPlans((p) => ({ ...p, ...days }))} />
+      )}
     </>
   );
 }

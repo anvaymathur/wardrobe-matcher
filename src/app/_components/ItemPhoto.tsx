@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import type { ItemSummary } from "@/lib/types";
+import { AWAY, isAway, type ItemSummary } from "@/lib/types";
+import { BoxIcon, WashIcon } from "./ui/icons";
 
 // One tint per type, so items without a photo still look deliberate.
 const TINT: Record<string, string> = {
@@ -24,7 +25,7 @@ export function ItemPhoto({
   eager = false,
   tiny = false,
 }: {
-  item: Pick<ItemSummary, "name" | "imagePath" | "category">;
+  item: Pick<ItemSummary, "name" | "imagePath" | "category" | "away">;
   /** How wide it appears, e.g. "96px", so the right size is downloaded. */
   sizes: string;
   className?: string;
@@ -35,6 +36,7 @@ export function ItemPhoto({
   const [failed, setFailed] = useState<{ src: string | null; times: number }>({ src: null, times: 0 });
   const src = item.imagePath;
   const failures = failed.src === src ? failed.times : 0;
+  const AwayIcon = item.away === "WASH" ? WashIcon : BoxIcon;
 
   return (
     <span className={`relative block overflow-hidden bg-raised ${className}`}>
@@ -57,6 +59,11 @@ export function ItemPhoto({
           className={`absolute inset-0 flex items-center justify-center p-1.5 text-center font-medium leading-tight ${TINT[item.category] ?? ""}`}
         >
           {tiny ? item.name.charAt(0).toUpperCase() : <span className="line-clamp-3 text-xs [overflow-wrap:anywhere] sm:text-sm">{item.name}</span>}
+        </span>
+      )}
+      {isAway(item.away) && (
+        <span role="img" aria-label={AWAY[item.away]} title={AWAY[item.away]} className={`absolute bottom-1 left-1 grid place-items-center rounded-md bg-ink/85 text-bg ${tiny ? "size-4" : "size-6"}`}>
+          <AwayIcon className={tiny ? "size-3" : "size-4"} />
         </span>
       )}
     </span>

@@ -1,12 +1,17 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import type { ImportResult } from "@/app/api/import/route";
 import { createItem, updateItem, type ItemInput } from "@/lib/actions/items";
+import { describePhotos } from "@/lib/actions/stylist";
+import { fileFromDataUrl, resizeImage, smallPhoto } from "@/lib/resizeImage";
 import type { ActionResult } from "@/lib/result";
 import { CATEGORIES, categoryLabel, COMMON_TYPES, isCategory } from "@/lib/types";
+import { uploadPhoto } from "@/lib/uploadPhoto";
 import { PhotoField, type PhotoChange } from "./PhotoField";
+import { StylistIcon } from "./ui/icons";
 import { button, chip, field } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
@@ -43,6 +48,7 @@ export function ItemForm({ item }: { item?: EditableItem }) {
       : BLANK,
   );
   const [photo, setPhoto] = useState<PhotoChange>(null);
+  const [imported, setImported] = useState<string>(); // preview of a photo from a shop
   const [round, setRound] = useState(0); // remounts the photo field after "add another"
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -64,12 +70,7 @@ export function ItemForm({ item }: { item?: EditableItem }) {
         const input: ItemInput = { ...values, removeImage: photo === "remove" };
         if (photo instanceof File) {
           try {
-            const { url } = await upload(`items/${photo.name}`, photo, {
-              access: "public",
-              handleUploadUrl: "/api/blob/upload",
-              contentType: photo.type,
-            });
-            input.imageUrl = url;
+            input.imageUrl = await uploadPhoto(photo);
           } catch (err) {
             console.error(err);
             return { ok: false, error: "The photo didn't upload. Try again, or save without it." };
@@ -84,6 +85,7 @@ export function ItemForm({ item }: { item?: EditableItem }) {
             // Same category next: people add their tops, then their bottoms.
             setValues({ ...BLANK, category: values.category });
             setPhoto(null);
+            setImported(undefined);
             setRound((r) => r + 1);
             window.scrollTo({ top: 0 });
           } else {
@@ -95,6 +97,19 @@ export function ItemForm({ item }: { item?: EditableItem }) {
     );
   };
 
+  /** Take suggested details without overwriting anything already typed. */
+  const fill = (details: Partial<typeof BLANK>) =>
+    set(Object.fromEntries(Object.entries(details).filter(([key, value]) => value && !values[key as keyof typeof BLANK].trim())));
+
+  const [looking, startLooking] = useTransition();
+  const fillFromPhoto = () =>
+    startLooking(async () => {
+      const small = photo instanceof File ? await smallPhoto(photo) : null;
+      const result = small ? await describePhotos([small]).catch(() => null) : null;
+      if (result?.ok) fill(result.data[0]);
+      else setError(result?.error ?? "The stylist couldn't read that photo. Fill it in by hand.");
+    });
+
   const types = isCategory(values.category) ? COMMON_TYPES[values.category] : [];
 
   return (
@@ -105,7 +120,28 @@ export function ItemForm({ item }: { item?: EditableItem }) {
       }}
       className="flex flex-col gap-6"
     >
-      <PhotoField key={round} current={item?.imagePath ?? null} onChange={setPhoto} />
+      {!item && (
+        <LinkImport
+          onImport={(details, picture) => {
+            fill(details);
+            if (picture) {
+              setPhoto(picture.file);
+              setImported(picture.preview);
+              setRound((r) => r + 1);
+            }
+          }}
+        />
+      )}
+      <div>
+        <PhotoField key={round} current={item?.imagePath ?? null} preview={imported} onChange={setPhoto} />
+        {photo instanceof File && (
+          <div className="mt-2 flex justify-center">
+            <button type="button" onClick={fillFromPhoto} disabled={looking} className={button("stylist", "sm")}>
+              <StylistIcon className="size-4.5" /> {looking ? "Looking…" : "Fill in from the photo"}
+            </button>
+          </div>
+        )}
+      </div>
 
       <Field label="Name">
         <input value={values.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} placeholder="Blue Oxford shirt" className={field} />
@@ -165,5 +201,69 @@ export function ItemForm({ item }: { item?: EditableItem }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Other ways in: a shop's product page, or a whole batch of photos. */
+function LinkImport({ onImport }: { onImport: (details: Partial<typeof BLANK>, picture: { file: File; preview: string } | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [reading, startReading] = useTransition();
+
+  const read = () =>
+    startReading(async () => {
+      setError(null);
+      const result = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) })
+        .then((res) => res.json() as Promise<ImportResult>)
+        .catch(() => null);
+      if (!result?.ok) return setError(result?.error ?? "That page couldn't be reached. Check your connection.");
+      const { product, sourceUrl, photo } = result;
+      const picture = photo && { file: await resizeImage(await fileFromDataUrl(photo, "product")), preview: photo };
+      onImport({ ...product, category: product.category ?? "", sourceUrl }, picture || null);
+      setOpen(false);
+      setLink("");
+    });
+
+  if (!open) {
+    return (
+      <div className="-mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setOpen(true)} className={button("soft", "sm")}>
+          Start from a shop link
+        </button>
+        <Link href="/items/import" className={button("soft", "sm")}>
+          Add several photos
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="-mt-2">
+      <label className="block">
+        <span className="mb-1.5 block font-medium">Shop link</span>
+        <span className="flex gap-2">
+          <input
+            type="url"
+            inputMode="url"
+            autoFocus
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault(); // would submit the whole form
+              if (link.trim() && !reading) read();
+            }}
+            placeholder="https://store.com/product"
+            className={`${field} min-w-0`}
+          />
+          <button type="button" onClick={read} disabled={reading || !link.trim()} className={button("soft")}>
+            {reading ? "Reading…" : "Fill in"}
+          </button>
+        </span>
+      </label>
+      <p role={error ? "alert" : undefined} className={`mt-1.5 text-sm ${error ? "font-medium text-danger" : "text-muted"}`}>
+        {error ?? "Takes the name, photo and details from the product page."}
+      </p>
+    </div>
   );
 }

@@ -32,7 +32,14 @@ export type ItemSummary = {
   imagePath: string | null;
   category: string;
   subtype: string;
+  /** Set while it can't be worn. */
+  away?: string | null;
 };
+
+/** Why an item can't be worn right now. */
+export const AWAY = { WASH: "In the wash", STORAGE: "Stored away" } as const;
+export type Away = keyof typeof AWAY;
+export const isAway = (value: unknown): value is Away => typeof value === "string" && Object.hasOwn(AWAY, value);
 
 // Match strength is stored as a tier: 1 = best, 3 = okay.
 export const MIN_TIER = 1;

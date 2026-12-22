@@ -1,12 +1,12 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { cleanText, isBlobUrl, requireText } from "@/lib/input";
+import { cleanText, isBlobUrl, ownedItemIds, requireText } from "@/lib/input";
 import { readProductLink } from "@/lib/links";
 import { prisma } from "@/lib/prisma";
 import { change, UserError, type ActionResult } from "@/lib/result";
 import { deleteUnusedImage } from "@/lib/storage";
-import { isCategory } from "@/lib/types";
+import { isAway, isCategory, type Away } from "@/lib/types";
 
 export type ItemInput = {
   name: string;
@@ -99,6 +99,17 @@ export async function setFavorite(id: string, favorite: boolean): Promise<Action
       data: { favorite: favorite === true },
     });
     if (count === 0) throw new UserError("That item no longer exists");
+    return null;
+  });
+}
+
+/** Mark items as in the wash or stored, or (null) back in the closet. */
+export async function setAway(ids: string[], away: Away | null): Promise<ActionResult> {
+  return change("Couldn't update that", async (userId) => {
+    if (away !== null && !isAway(away)) throw new UserError("Choose the wash or storage");
+    const owned = await ownedItemIds(userId, ids);
+    if (owned.length === 0) throw new UserError("That item no longer exists");
+    await prisma.item.updateMany({ where: { id: { in: owned } }, data: { away } });
     return null;
   });
 }

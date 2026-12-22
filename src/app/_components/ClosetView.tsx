@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
-import { deleteItem, setFavorite } from "@/lib/actions/items";
+import { deleteItem, setAway, setFavorite } from "@/lib/actions/items";
 import { filterCloset, NO_FILTER, readFilter, SORTS, writeFilter, type ClosetFilter, type Sort } from "@/lib/closetFilter";
 import { setCookie } from "@/lib/cookies";
 import type { ClosetItem } from "@/lib/items";
 import type { SwipeAction, SwipeSettings } from "@/lib/swipe";
-import { CATEGORIES, categoryPlural } from "@/lib/types";
+import { AWAY, CATEGORIES, categoryPlural, type Away } from "@/lib/types";
 import { FavoriteButton } from "./FavoriteButton";
 import { ItemPhoto } from "./ItemPhoto";
 import { Swipeable } from "./Swipeable";
-import { CheckIcon, ChevronDownIcon, EditIcon, PlusIcon, SearchIcon, StarIcon, TrashIcon } from "./ui/icons";
+import { ChartIcon, CheckIcon, ChevronDownIcon, EditIcon, PlusIcon, SearchIcon, StarIcon, TrashIcon, WashIcon } from "./ui/icons";
 import { Empty, Page } from "./ui/Page";
 import { ConfirmSheet, Sheet } from "./ui/Sheet";
 import { button, chip } from "./ui/styles";
@@ -50,7 +50,8 @@ export function ClosetView({
   );
   const deferred = useDeferredValue(filter);
   const shown = useMemo(() => filterCloset(inCollection, deferred), [inCollection, deferred]);
-  const unmatched = inCollection.filter((i) => i.matchCount === 0).length;
+  const unmatched = inCollection.filter((i) => i.matchCount === 0 && i.away !== "STORAGE").length;
+  const awayCount = (away: Away) => inCollection.filter((i) => i.away === away).length;
   const filtering = writeFilter({ ...filter, sort: "newest" }) !== "";
 
   const update = (change: Partial<ClosetFilter>) => {
@@ -66,6 +67,12 @@ export function ClosetView({
 
   const runSwipe = (action: SwipeAction, item: ClosetItem) => {
     if (action === "favorite") save(() => setFavorite(item.id, !item.favorite));
+    if (action === "wash") {
+      const clean = item.away !== null;
+      save(() => setAway([item.id], clean ? null : "WASH"), {
+        onSuccess: () => toast({ message: clean ? `${item.name} is back` : `${item.name} is in the wash` }),
+      });
+    }
     if (action === "edit") router.push(`/items/${item.id}/edit`);
     if (action === "delete") setDeleting(item);
   };
@@ -97,9 +104,14 @@ export function ClosetView({
         </h1>
       }
       action={
-        <Link href="/items/new" className={`${button()} max-sm:hidden`}>
-          <PlusIcon /> Add item
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/insights" aria-label="What you wear" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <ChartIcon />
+          </Link>
+          <Link href="/items/new" className={`${button()} max-sm:hidden`}>
+            <PlusIcon /> Add item
+          </Link>
+        </div>
       }
     >
       <search className="block">
@@ -131,6 +143,16 @@ export function ClosetView({
               No matches yet <span className="opacity-70">{unmatched}</span>
             </button>
           )}
+          {(Object.keys(AWAY) as Away[]).map((away) => {
+            const active = filter.away === away;
+            return (
+              (awayCount(away) > 0 || active) && (
+                <button key={away} type="button" aria-pressed={active} onClick={() => update({ away: active ? null : away })} className={chip(active)}>
+                  {AWAY[away]} <span className="opacity-70">{awayCount(away)}</span>
+                </button>
+              )
+            );
+          })}
         </div>
       </search>
 
@@ -151,6 +173,24 @@ export function ClosetView({
           ))}
         </select>
       </div>
+
+      {filter.away === "WASH" && shown.length > 0 && (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() =>
+            save(() => setAway(shown.map((i) => i.id), null), {
+              onSuccess: () => {
+                toast({ message: "All clean" });
+                update({ away: null });
+              },
+            })
+          }
+          className={`${button("soft")} mb-4`}
+        >
+          <WashIcon /> Washing&apos;s done
+        </button>
+      )}
 
       {shown.length === 0 ? (
         <Empty title={filtering ? "Nothing matches" : "This collection is empty"}>
@@ -219,6 +259,7 @@ export function ClosetView({
 }
 
 const HINT = {
+  wash: { Icon: WashIcon, tone: "text-accent" },
   favorite: { Icon: StarIcon, tone: "text-stitch" },
   edit: { Icon: EditIcon, tone: "text-accent" },
   delete: { Icon: TrashIcon, tone: "text-danger" },

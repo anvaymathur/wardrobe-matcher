@@ -12,6 +12,7 @@ const BASE = `http://localhost:${PORT}`;
 const PAGES = [
   ["/", "Blue Oxford shirt"],
   ["/items/new", "Add a photo"],
+  ["/items/import", "Choose photos"],
   ["/items/oxford", "Goes with"],
   ["/items/oxford/edit", "Save changes"],
   ["/outfits", "Office Friday"],
@@ -25,6 +26,7 @@ const PAGES = [
   ["/assistant", "What goes with this?"],
   ["/assistant/new", "New chat"],
   ["/assistant/t1", "Raw denim"],
+  ["/insights", "Worn the most"],
   ["/settings", "Sign out"],
   ["/settings/widget", "Make a new link"],
 ];
@@ -58,6 +60,8 @@ try {
   );
   expect((await get("/api/chat", { method: "POST", body: "{}" })).status === 401, "/api/chat is open to signed-out visitors");
   expect((await get(`/api/widget/${"x".repeat(32)}`)).status === 404, "a made-up widget link works");
+  expect((await get("/api/export")).status === 401, "/api/export is open to signed-out visitors");
+  expect((await (await get("/api/export", signedIn)).json()).items.length > 5, "the data download is missing items");
   const widget = await get(`/api/widget/${WIDGET_TOKEN}?size=small`);
   expect(widget.ok && widget.headers.get("content-type") === "image/png", `the widget picture returned ${widget.status}`);
   if (widget.ok) await widget.arrayBuffer();

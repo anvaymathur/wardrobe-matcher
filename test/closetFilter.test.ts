@@ -4,7 +4,7 @@ import type { ClosetItem } from "@/lib/items";
 
 const item = (over: Partial<ClosetItem> & { id: string }): ClosetItem => ({
   name: over.id, category: "TOP", subtype: "tee", color: null, imagePath: null,
-  favorite: false, matchCount: 0, collectionIds: [], ...over,
+  favorite: false, matchCount: 0, collectionIds: [], away: null, ...over,
 });
 
 const closet = [
@@ -23,6 +23,14 @@ describe("closet filter", () => {
     expect(ids({ unmatched: true })).toEqual(["t2"]);
   });
 
+  it("hides stored items until asked for, but not the washing", () => {
+    const items = [item({ id: "a" }), item({ id: "b", away: "WASH" }), item({ id: "c", away: "STORAGE" })];
+    const show = (away: typeof NO_FILTER.away) => filterCloset(items, { ...NO_FILTER, away }).map((i) => i.id);
+    expect(show(null)).toEqual(["a", "b"]);
+    expect(show("WASH")).toEqual(["b"]);
+    expect(show("STORAGE")).toEqual(["c"]);
+  });
+
   it("searches name, type and color, needing every word", () => {
     expect(ids({ q: "JEANS" })).toEqual(["b1"]);
     expect(ids({ q: "white" })).toEqual(["t1"]);
@@ -37,7 +45,7 @@ describe("closet filter", () => {
   });
 
   it("survives a round trip through the address bar and ignores junk", () => {
-    const filter = { q: "blue jeans", category: "BOTTOM", favorite: true, unmatched: true, sort: "name" as const };
+    const filter = { q: "blue jeans", category: "BOTTOM", favorite: true, unmatched: true, away: "WASH" as const, sort: "name" as const };
     expect(readFilter(new URLSearchParams(writeFilter(filter)))).toEqual(filter);
     expect(writeFilter(NO_FILTER)).toBe("");
     expect(readFilter(new URLSearchParams("category=HATS&sort=toString"))).toEqual(NO_FILTER);

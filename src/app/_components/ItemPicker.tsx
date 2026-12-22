@@ -5,7 +5,7 @@ import { goesWithAll } from "@/lib/selection";
 import { groupByCategory, type ItemSummary } from "@/lib/types";
 import { ItemPhoto } from "./ItemPhoto";
 import { CheckIcon, RepeatOffIcon } from "./ui/icons";
-import { field } from "./ui/styles";
+import { button, field } from "./ui/styles";
 
 const SEARCH_FROM = 16; // smaller closets fit on a screen or two
 
@@ -34,8 +34,10 @@ export function ItemPicker({
   blocked?: string[];
 }) {
   const [query, setQuery] = useState("");
+  const [showStored, setShowStored] = useState(false);
+  const stored = items.filter((i) => i.away === "STORAGE" && !selected.includes(i.id)).length;
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const visible = items.filter((i) => words.every((w) => `${i.name} ${i.subtype}`.toLowerCase().includes(w)));
+  const visible = items.filter((i) => (showStored || i.away !== "STORAGE" || selected.includes(i.id)) && words.every((w) => `${i.name} ${i.subtype}`.toLowerCase().includes(w)));
 
   const isUsedUp = (id: string) => Boolean(blocked?.includes(id) && plannedOn?.[id]?.length);
   const matching = matches ? goesWithAll(items, selected, matches) : new Set<string>();
@@ -68,7 +70,7 @@ export function ItemPicker({
                         </span>
                       )}
                       {(days?.length || match) && (
-                        <span className={`absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ${match && !days?.length ? "bg-accent text-accent-ink" : "bg-ink/85 text-bg"}`}>
+                        <span className={`absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ${match && !days?.length ? "bg-accent text-accent-ink" : "bg-ink/85 text-bg"}`}>
                           {usedUp && <RepeatOffIcon className="size-3" strokeWidth={2.5} />}
                           {days?.length ? (days.length > 1 ? `${days[0]} +${days.length - 1}` : days[0]) : "Goes"}
                         </span>
@@ -82,6 +84,11 @@ export function ItemPicker({
           </ul>
         </section>
       ))}
+      {stored > 0 && !showStored && (
+        <button type="button" onClick={() => setShowStored(true)} className={`${button("quiet", "sm")} -mt-3 self-start`}>
+          Show {stored} stored {stored === 1 ? "item" : "items"}
+        </button>
+      )}
     </div>
   );
 }

@@ -2,9 +2,10 @@ import { requireUserId } from "@/lib/currentUser";
 import { prisma } from "@/lib/prisma";
 import type { ItemSummary } from "@/lib/types";
 
-export const ITEM_SUMMARY = { id: true, name: true, imagePath: true, category: true, subtype: true } as const;
+export const ITEM_SUMMARY = { id: true, name: true, imagePath: true, category: true, subtype: true, away: true } as const;
 
 export type ClosetItem = ItemSummary & {
+  away: string | null;
   color: string | null;
   favorite: boolean;
   matchCount: number;

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { DayPlan } from "@/lib/planner";
 import { dayName, monthDay } from "@/lib/weekDates";
+import type { Forecast } from "@/lib/weather";
 import { ItemThumb } from "./ItemPhoto";
+import { DayForecast } from "./Weather";
 import { CloseIcon, OutfitIcon, PlusIcon, SwapIcon } from "./ui/icons";
 import { panel } from "./ui/styles";
 
@@ -13,6 +15,7 @@ export function WeekDay({
   date,
   isToday,
   plan,
+  forecast,
   swap,
   onSwap,
   onClear,
@@ -21,6 +24,7 @@ export function WeekDay({
   date: string;
   isToday: boolean;
   plan: DayPlan | undefined;
+  forecast: Forecast | null;
   swap: SwapState;
   /** Start a swap from this day, or finish/cancel the one under way. */
   onSwap: () => void;
@@ -47,7 +51,12 @@ export function WeekDay({
         <span className="flex items-baseline gap-1.5">
           <span className="font-display text-lg font-semibold leading-none">{dayName(date)}</span>
           <span className="text-sm text-muted">{monthDay(date)}</span>
-          {isToday && <span className="ml-auto text-sm font-semibold text-accent">Today</span>}
+          {isToday && <span className="text-sm font-semibold text-accent">Today</span>}
+          {forecast?.days[date] && (
+            <span className="ml-auto">
+              <DayForecast day={forecast.days[date]} unit={forecast.unit} />
+            </span>
+          )}
         </span>
         {plan ? (
           <>

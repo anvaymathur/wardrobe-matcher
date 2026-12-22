@@ -179,6 +179,7 @@ const CHAT_TASK = `How to help in this chat:
 - The user's closet is listed below by alias. Use getItemDetails when you need more about an item.
 - When you recommend or refer to items they own, call showItems with their aliases so they appear as cards, then explain briefly. Don't list long item details in text.
 - Tagged items are what the user is asking about.
+- Don't suggest wearing items marked as in the wash or stored away, unless they ask about them.
 - Keep replies short and practical. Use a short list for options.
 
 Shopping (only when the user asks to buy, shop for, or find something new):

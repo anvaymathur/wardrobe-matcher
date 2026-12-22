@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarIcon, ChatIcon, HangerIcon, OutfitIcon, PlusIcon, SlidersIcon } from "./ui/icons";
 
 const TABS = [
-  { href: "/", label: "Closet", Icon: HangerIcon, paths: ["/items", "/collections"] },
+  { href: "/", label: "Closet", Icon: HangerIcon, paths: ["/items", "/collections", "/insights"] },
   { href: "/week", label: "Week", Icon: CalendarIcon, paths: ["/week"] },
   { href: "/outfits", label: "Outfits", Icon: OutfitIcon, paths: ["/outfits"] },
   { href: "/assistant", label: "Stylist", Icon: ChatIcon, paths: ["/assistant"] },

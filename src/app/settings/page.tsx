@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { WeatherSetting } from "@/app/_components/Weather";
 import { DeleteButton } from "@/app/_components/DeleteButton";
 import { StylistPhotosToggle, SwipeSettingsForm, ThemeToggle } from "@/app/_components/SettingsControls";
 import { ChevronRightIcon, PlusIcon } from "@/app/_components/ui/icons";
@@ -44,6 +45,10 @@ export default async function SettingsPage() {
           <SwipeSettingsForm initial={readSwipeSettings(jar)} />
         </Section>
 
+        <Section title="Weather" note="Uses your rough location, which stays on this device and is only sent to the forecast service, Open-Meteo.">
+          <WeatherSetting />
+        </Section>
+
         <Section title="On your phone">
           <Link href="/settings/widget" className={row}>
             <span>Home screen widget and calendar</span>
@@ -79,6 +84,13 @@ export default async function SettingsPage() {
               {used} of {LIMITS.dailyRequests}
             </span>
           </div>
+        </Section>
+
+        <Section title="Your data" note="Items, matches, outfits, plans and collections in one file. Photos are included as links.">
+          <a href="/api/export" download className={row}>
+            <span>Download everything</span>
+            <ChevronRightIcon className="size-4 text-muted" />
+          </a>
         </Section>
 
         <Section title="Account">

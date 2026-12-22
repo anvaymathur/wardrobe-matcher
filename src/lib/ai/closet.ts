@@ -2,7 +2,7 @@ import type { FilePart } from "ai";
 import { cookies } from "next/headers";
 import { isBlobUrl } from "@/lib/input";
 import { prisma } from "@/lib/prisma";
-import { CATEGORIES } from "@/lib/types";
+import { AWAY, CATEGORIES, isAway } from "@/lib/types";
 import { LIMITS } from "./models";
 
 export type AiItem = {
@@ -15,6 +15,7 @@ export type AiItem = {
   sourceUrl: string | null;
   imagePath: string | null;
   favorite: boolean;
+  away?: string | null;
   /** Set when the user has asked for photos not to be sent to the AI. */
   hidePhoto?: boolean;
 };
@@ -43,6 +44,7 @@ export async function loadCloset(userId: string): Promise<Closet> {
         sourceUrl: true,
         imagePath: true,
         favorite: true,
+        away: true,
       },
       orderBy: [{ favorite: "desc" }, { createdAt: "desc" }],
     }),
@@ -103,6 +105,7 @@ export function describeItem(item: AiItem, aliases: AliasTable, closet?: Closet,
   ];
   if (item.color) parts.push(clip(item.color, 30));
   if (item.favorite) parts.push("★");
+  if (isAway(item.away)) parts.push(`[${AWAY[item.away].toUpperCase()}, can't be worn now]`);
   if (item.notes) parts.push(clip(item.notes.replace(/\s+/g, " "), detail ? 300 : 80));
   if (item.sourceUrl) parts.push(`link ${clip(item.sourceUrl, detail ? 200 : 60)}`);
   const matched = closet?.pairings.get(item.id);

@@ -1,4 +1,4 @@
-export const SWIPE_ACTIONS = { none: "Nothing", favorite: "Favorite", edit: "Edit", delete: "Delete" } as const;
+export const SWIPE_ACTIONS = { none: "Nothing", favorite: "Favorite", wash: "In the wash", edit: "Edit", delete: "Delete" } as const;
 export type SwipeAction = keyof typeof SWIPE_ACTIONS;
 
 export function readSwipeAction(value: string | undefined, fallback: SwipeAction): SwipeAction {

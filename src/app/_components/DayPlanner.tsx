@@ -7,16 +7,19 @@ import { savePlan, setWeekBlock } from "@/lib/actions/planner";
 import type { Outfit } from "@/lib/outfits";
 import { toggleItem } from "@/lib/selection";
 import type { ItemSummary } from "@/lib/types";
+import { describeWeather } from "@/lib/weather";
 import { weekStartKey } from "@/lib/weekDates";
 import { ItemPhoto } from "./ItemPhoto";
 import { ItemPicker } from "./ItemPicker";
 import { OutfitCollage } from "./OutfitCollage";
 import { OutfitIdeas } from "./OutfitIdeas";
+import { DayForecast } from "./Weather";
 import { SaveBar } from "./SaveBar";
 import { Empty, SectionTitle } from "./ui/Page";
 import { button, field } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
+import { useForecast } from "./useForecast";
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
@@ -43,6 +46,8 @@ export function DayPlanner({
   const [blocked, setBlocked] = useState(initialBlocked);
   const { save, saving } = useSave();
   const { save: saveBlock } = useSave();
+  const { forecast } = useForecast();
+  const weather = forecast?.days[date];
   const toast = useToast();
   const router = useRouter();
 
@@ -73,6 +78,11 @@ export function DayPlanner({
 
   return (
     <div className="flex flex-col gap-7">
+      {weather && (
+        <p className="-mt-3">
+          <DayForecast day={weather} unit={forecast.unit} />
+        </p>
+      )}
       {outfits.length > 0 && (
         <section>
           <SectionTitle>Saved outfits</SectionTitle>
@@ -93,7 +103,7 @@ export function DayPlanner({
         </section>
       )}
 
-      <OutfitIdeas items={items} selected={selected} onUse={(idea) => setSelected(idea.itemIds)} />
+      <OutfitIdeas items={items} selected={selected} weather={weather && describeWeather(weather, forecast.unit)} onUse={(idea) => setSelected(idea.itemIds)} />
 
       <ItemPicker
         items={items}
