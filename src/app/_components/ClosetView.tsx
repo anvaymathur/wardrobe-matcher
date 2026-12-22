@@ -80,7 +80,7 @@ export function ClosetView({
   if (items.length === 0) {
     return (
       <Page title="Closet" width="wide">
-        <Empty title="Your closet is empty" action={<Link href="/items/new" className={button()}>Add your first item</Link>}>
+        <Empty title="Your closet is empty" action={<div className="flex flex-wrap justify-center gap-2"><Link href="/items/import" className={button()}>Add several photos</Link><Link href="/items/new" className={button("soft")}>Add one item</Link></div>}>
           Start with a few tops and bottoms you wear a lot, then match them up.
         </Empty>
       </Page>
@@ -155,6 +155,12 @@ export function ClosetView({
           })}
         </div>
       </search>
+
+      {collection && (
+        <Link href={`/collections/${collection.id}/pack`} className={`${button("soft", "sm")} mt-3`}>
+          <CheckIcon className="size-4.5" /> Packing list
+        </Link>
+      )}
 
       <div className="mb-3 mt-3 flex min-h-9 items-center justify-between text-sm text-muted">
         <p aria-live="polite">

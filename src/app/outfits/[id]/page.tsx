@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteButton } from "@/app/_components/DeleteButton";
 import { ItemPhoto } from "@/app/_components/ItemPhoto";
 import { PlanOutfitButton } from "@/app/_components/PlanOutfitButton";
+import { ShareOutfit } from "@/app/_components/ShareOutfit";
 import { EditIcon } from "@/app/_components/ui/icons";
 import { Page, PageTitle } from "@/app/_components/ui/Page";
 import { button } from "@/app/_components/ui/styles";
@@ -34,6 +35,7 @@ export default async function OutfitPage({ params }: Props) {
         <Link href={`/outfits/${outfit.id}/edit`} className={button("quiet", "sm")}>
           <EditIcon className="size-4.5" /> Edit
         </Link>
+        <ShareOutfit id={outfit.id} name={outfit.name} />
         <DeleteButton kind="outfit" id={outfit.id} name={outfit.name} then="/outfits" />
       </div>
       <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4">

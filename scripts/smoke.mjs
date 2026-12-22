@@ -21,6 +21,7 @@ const PAGES = [
   ["/outfits/o1/edit", "Save"],
   ["/collections/new", "New collection"],
   ["/collections/c1/edit", "Japan trip"],
+  ["/collections/c1/pack", "Tick things off"],
   ["/week", "This week"],
   [`/week/${new Date().toISOString().slice(0, 10)}`, "Save plan"],
   ["/assistant", "What goes with this?"],
@@ -65,6 +66,9 @@ try {
   const widget = await get(`/api/widget/${WIDGET_TOKEN}?size=small`);
   expect(widget.ok && widget.headers.get("content-type") === "image/png", `the widget picture returned ${widget.status}`);
   if (widget.ok) await widget.arrayBuffer();
+  const picture = await get("/api/outfits/o1/picture", signedIn);
+  expect(picture.ok && picture.headers.get("content-type") === "image/png", `the outfit picture returned ${picture.status}`);
+  if (picture.ok) await picture.arrayBuffer();
   const calendar = await get(`/api/widget/${WIDGET_TOKEN}/outfits.ics`);
   expect((await calendar.text()).includes("Blue Oxford shirt"), "the calendar feed is missing today's outfit");
   const message = { id: "smoke", role: "user", parts: [{ type: "text", text: "Find me a hoodie to buy" }], metadata: { taggedItemIds: ["oxford"] } };

@@ -1,9 +1,10 @@
 "use server";
 
-import { consumeAiQuota, runAi } from "@/lib/ai/guard";
+import { generateText } from "ai";
+import { consumeAiQuota, friendlyAiError, runAi } from "@/lib/ai/guard";
 import { describePhotosWith, type PhotoDescription } from "@/lib/ai/describePhotos";
 import { planWeekWith, type EmptyDay } from "@/lib/ai/planWeek";
-import { requireStylist } from "@/lib/ai/provider";
+import { connected, requireStylist } from "@/lib/ai/provider";
 import { suggestMatchesFor, type MatchSuggestion } from "@/lib/ai/suggestMatches";
 import { suggestOutfitsFor, type OutfitSuggestion } from "@/lib/ai/suggestOutfits";
 import { createThread, deleteThread } from "@/lib/chat";
@@ -90,5 +91,26 @@ export async function planEmptyDays(input: { days: EmptyDay[]; wish?: string }):
     const ideas = await planWeekWith(userId, { empty, planned, onceOnly, wish: cleanText(input.wish, 200) });
     const byId = new Map(items.map((i) => [i.id, i]));
     return ideas.map(({ date, itemIds, reason }) => ({ date, reason, items: itemIds.flatMap((id) => byId.get(id) ?? []) }));
+  });
+}
+
+export type StylistCheckResult = { name: string; problem: string | null };
+
+/** Send one tiny message to each connected AI service. Counts as one request. */
+export async function checkStylist(): Promise<ActionResult<StylistCheckResult[]>> {
+  return runAi(async () => {
+    const userId = await requireUserId();
+    requireStylist();
+    await consumeAiQuota(userId);
+    return Promise.all(
+      connected().map(async ({ name, model }) => {
+        try {
+          await generateText({ model, prompt: "Reply with the word OK.", maxOutputTokens: 200, reasoning: "minimal", maxRetries: 0 });
+          return { name, problem: null };
+        } catch (err) {
+          return { name, problem: friendlyAiError(err) };
+        }
+      }),
+    );
   });
 }

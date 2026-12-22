@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { WeatherSetting } from "@/app/_components/Weather";
+import { StylistCheck } from "@/app/_components/StylistCheck";
 import { DeleteButton } from "@/app/_components/DeleteButton";
 import { StylistPhotosToggle, SwipeSettingsForm, ThemeToggle } from "@/app/_components/SettingsControls";
 import { ChevronRightIcon, PlusIcon } from "@/app/_components/ui/icons";
@@ -84,6 +85,7 @@ export default async function SettingsPage() {
               {used} of {LIMITS.dailyRequests}
             </span>
           </div>
+          <StylistCheck />
         </Section>
 
         <Section title="Your data" note="Items, matches, outfits, plans and collections in one file. Photos are included as links.">

@@ -4,7 +4,7 @@ import { dayName, monthDay } from "@/lib/weekDates";
 import type { Forecast } from "@/lib/weather";
 import { ItemThumb } from "./ItemPhoto";
 import { DayForecast } from "./Weather";
-import { CloseIcon, OutfitIcon, PlusIcon, SwapIcon } from "./ui/icons";
+import { CloseIcon, OutfitIcon, PlusIcon, SwapIcon, WashIcon } from "./ui/icons";
 import { panel } from "./ui/styles";
 
 export type SwapState = "off" | "source" | "target";
@@ -14,15 +14,18 @@ export type SwapState = "off" | "source" | "target";
 export function WeekDay({
   date,
   isToday,
+  isPast,
   plan,
   forecast,
   swap,
   onSwap,
   onClear,
   onSaveOutfit,
+  onWash,
 }: {
   date: string;
   isToday: boolean;
+  isPast: boolean;
   plan: DayPlan | undefined;
   forecast: Forecast | null;
   swap: SwapState;
@@ -30,6 +33,8 @@ export function WeekDay({
   onSwap: () => void;
   onClear: () => void;
   onSaveOutfit: () => void;
+  /** Put what was worn that day in the wash. */
+  onWash: () => void;
 }) {
   const label = `${dayName(date)} ${monthDay(date)}`;
   const action = "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted hover:bg-raised hover:text-ink";
@@ -78,12 +83,19 @@ export function WeekDay({
 
       {plan && (
         <div className="flex border-t border-line p-1">
-          <button type="button" onClick={onSwap} aria-label={`Swap ${label}`} className={action}>
-            <SwapIcon className="size-4.5" /> Swap
-          </button>
+          {!isPast && (
+            <button type="button" onClick={onSwap} aria-label={`Swap ${label}`} className={action}>
+              <SwapIcon className="size-4.5" /> Swap
+            </button>
+          )}
+          {(isPast || isToday) && plan.items.some((i) => !i.away) && (
+            <button type="button" onClick={onWash} aria-label={`Put the clothes from ${label} in the wash`} className={action}>
+              <WashIcon className="size-4.5" /> Wash
+            </button>
+          )}
           {plan.items.length > 0 && (
             <button type="button" onClick={onSaveOutfit} aria-label={`Save ${label} as an outfit`} className={action}>
-              <OutfitIcon className="size-4.5" /> Save outfit
+              <OutfitIcon className="size-4.5" /> Save
             </button>
           )}
           <button type="button" onClick={onClear} aria-label={`Clear ${label}`} className={`${action} ml-auto`}>

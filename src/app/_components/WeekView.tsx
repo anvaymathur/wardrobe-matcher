@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { setAway } from "@/lib/actions/items";
 import { clearPlan, loadWeekPlans, savePlan, savePlanAsOutfit, swapPlans } from "@/lib/actions/planner";
 import type { DayPlan } from "@/lib/planner";
 import { addDays, dayName, monthDay, weekDays, weekLabel, weekStartKey, weekTitle } from "@/lib/weekDates";
@@ -114,6 +115,29 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
 
   // Only days still ahead, and only once the week's own plans are in.
   const empty = weekDays(week).filter((date) => date >= today && !plans[date]?.items.length && !plans[date]?.note);
+  /** Shoes and outerwear don't need washing after every wear. */
+  const wash = (date: string) => {
+    const worn = plans[date]?.items.filter((i) => !i.away) ?? [];
+    const washable = worn.filter((i) => i.category === "TOP" || i.category === "BOTTOM");
+    const ids = (washable.length ? washable : worn).map((i) => i.id);
+    const mark = (away: string | null) =>
+      setPlans((p) =>
+        Object.fromEntries(Object.entries(p).map(([day, plan]) => [day, { ...plan, items: plan.items.map((i) => (ids.includes(i.id) ? { ...i, away } : i)) }])),
+      );
+    mark("WASH");
+    save(() => setAway(ids, "WASH"), {
+      onError: () => mark(null),
+      onSuccess: () =>
+        toast({
+          message: `${ids.length} ${ids.length === 1 ? "piece" : "pieces"} in the wash`,
+          undo: () => {
+            mark(null);
+            save(() => setAway(ids, null), { onError: () => mark("WASH") });
+          },
+        }),
+    });
+  };
+
   const neighbour = "flex min-h-11 min-w-0 flex-1 items-center gap-0.5 text-sm text-muted hover:text-ink";
 
   return (
@@ -166,12 +190,14 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
                     key={date}
                     date={date}
                     isToday={date === today}
+                    isPast={date < today}
                     plan={plans[date]}
                     forecast={forecast}
                     swap={!swapFrom ? "off" : swapFrom === date ? "source" : "target"}
                     onSwap={() => swap(date)}
                     onClear={() => clear(date)}
                     onSaveOutfit={() => saveOutfit(date)}
+                    onWash={() => wash(date)}
                   />
                 ))}
               </ul>

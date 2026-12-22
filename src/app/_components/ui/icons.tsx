@@ -45,6 +45,7 @@ export const SunIcon = icon(<><circle cx="12" cy="12" r="4" /><path d="M12 3v1.5
 export const CloudIcon = icon(<path d="M7 18.5a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9.7a4.4 4.4 0 0 1 0 8.8H7Z" />);
 export const RainIcon = icon(<path d="M7 14.5a3.7 3.7 0 0 1-.4-7.37A5.2 5.2 0 0 1 16.5 6.5a4 4 0 0 1 .5 8M8.5 17.5 7.5 20M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5" />);
 export const SnowIcon = icon(<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 6.5l2.5-2M9.5 19.5l2.5-2 2.5 2" />);
+export const ShareIcon = icon(<path d="M12 15V4M8 7.5 12 3.5l4 4M6 11.5H5v9h14v-9h-1" />);
 /** A needle and thread: anything the AI stylist does. */
 export const StylistIcon = icon(<><path d="M4 20 15.6 8.4" /><circle cx="17.4" cy="6.6" r="2.6" /><path d="M19.4 8.3c2 3.4-3.6 3.6-3.4 6.4.2 2.6 3.5 1.6 3 4-.4 1.8-3 1.7-4.5.8" /></>);
 

@@ -1,14 +1,28 @@
 # Wardrobe Matcher
 
-You have wide creative freedom here. Design, UX, copy, architecture, libraries, refactors and new ideas are your call. Existing patterns are a starting point, not a rule. Make the decision and build it.
+You have wide creative freedom here. Design, UX, copy, architecture, libraries, refactors and new ideas are your call. Existing patterns are a starting point, not a rule. Make the decision, build it, and note it in `REPORT.md` with the situation and your reasoning.
 
 Ask first only when something would:
 
-- **Cost money:** paid services or plans, buying credits, turning on auto top-up, or raising the AI usage limits in `src/lib/ai/models.ts`. The target is $0/month.
+- **Cost money:** paid services or plans, buying credits, adding a card, or raising the AI usage limits in `src/lib/ai/models.ts`. The target is $0/month.
 - **Be dangerous:** deleting or overwriting real user data, exposing secrets, weakening sign-in or the per-user data checks, or rewriting pushed git history.
 
-Good to know:
+If something else needs the owner, write it in `REPORT.md` under "Needs your attention" and carry on around it.
 
-- You can commit, merge and push to `main` yourself, no need to ask. Run `npm run check` first: pushing deploys to production, and the build runs `scripts/migrate-turso.mjs` against the live database. New tables or columns in the Prisma schema need a matching statement there.
+## Workflow
+
+| Command | What it does |
+| --- | --- |
+| `npm run demo` | The app with sample clothes. Open http://localhost:3101 to be signed in. The stylist answers from `scripts/fake-gemini.mjs`. |
+| `npm run check` | Types, lint and tests, side by side |
+| `npm run smoke` | Opens every page of the last `next build`, signed in and out |
+| `npm run ship` | Everything above, then pushes `main`, waits for Vercel and tests the live site |
+
+You can commit, merge and ship to `main` yourself, no need to ask. Use `npm run ship` rather than a bare `git push`: pushing goes live.
+
+## Good to know
+
+- New tables or columns in the Prisma schema need a matching statement in `scripts/migrate-turso.mjs`, which updates the live database during the build. `test/schema.test.ts` fails if they disagree.
+- New pages go in the list in `scripts/smoke.mjs`. New `/api` routes are closed by `src/proxy.ts` unless listed there, and should check the user themselves too.
+- Writes go through `change()` in `src/lib/result.ts`; reads are limited to `requireUserId()`.
 - This Next.js version differs from older ones. Its docs are in `node_modules/next/dist/docs/` when you need them.
-- `npm run check` runs types, lint and tests together. `npm run demo` runs the app with sample data and no Google sign-in.

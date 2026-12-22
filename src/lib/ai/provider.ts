@@ -18,6 +18,14 @@ type CallOptions = Parameters<Model["doGenerate"]>[0];
 export const stylistConfigured = () =>
   Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GROQ_API_KEY);
 
+/** The services with a key, in the order they're used. */
+export function connected(): { name: string; model: Model }[] {
+  const services: { name: string; model: Model }[] = [];
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) services.push({ name: "Google Gemini", model: google(GEMINI) as Model });
+  if (process.env.GROQ_API_KEY) services.push({ name: "Groq", model: quickGroq() });
+  return services;
+}
+
 /** Checked before a request is counted against anyone's daily allowance. */
 export function requireStylist(): void {
   if (!stylistConfigured()) throw new UserError("The stylist isn't set up yet: it needs a free Gemini or Groq key.");
@@ -26,10 +34,7 @@ export function requireStylist(): void {
 /** The model for one request. Make a new one each time: see `withBackup`. */
 export function stylistModel(): LanguageModel {
   requireStylist();
-  const models: Model[] = [];
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) models.push(google(GEMINI) as Model);
-  if (process.env.GROQ_API_KEY) models.push(quickGroq());
-  const [first, second] = models;
+  const [first, second] = connected().map((c) => c.model);
   return second ? withBackup(first, second) : first;
 }
 
