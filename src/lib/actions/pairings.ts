@@ -1,14 +1,9 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { change, UserError, type ActionResult } from "@/lib/result";
+import { change, type ActionResult } from "@/lib/result";
 import { isValidTier } from "@/lib/types";
-
-/** A pair is stored once, with its two ids in sorted order. */
-const pairKey = (a: string, b: string) => {
-  const [itemAId, itemBId] = [String(a), String(b)].sort();
-  return { itemAId, itemBId };
-};
+import { pairKey, UserError } from "@/lib/validate";
 
 /** Match two items, or change how strong an existing match is. */
 export async function setMatch(itemId: string, otherId: string, tier: number): Promise<ActionResult> {

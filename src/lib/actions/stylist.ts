@@ -9,7 +9,7 @@ import { suggestMatchesFor, type MatchSuggestion } from "@/lib/ai/suggestMatches
 import { suggestOutfitsFor, type OutfitSuggestion } from "@/lib/ai/suggestOutfits";
 import { createThread, deleteThread } from "@/lib/chat";
 import { requireUserId } from "@/lib/currentUser";
-import { cleanText } from "@/lib/input";
+import { cleanText } from "@/lib/validate";
 import { getItems } from "@/lib/items";
 import { getPlansForRange, getWeekBlocks } from "@/lib/planner";
 import { change, UserError, type ActionResult } from "@/lib/result";

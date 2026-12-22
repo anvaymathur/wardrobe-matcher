@@ -10,6 +10,7 @@ import type { StylistUIMessage } from "@/lib/ai/stylistChat";
 import type { ItemSummary } from "@/lib/types";
 import { AssistantMessage, UserMessage, Working } from "./ChatMessage";
 import { ItemPhoto } from "./ItemPhoto";
+import { useLocal, useOnline } from "./offline/useLocal";
 import { ItemPicker } from "./ItemPicker";
 import { CloseIcon, HangerIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";
@@ -56,6 +57,8 @@ export function StylistChat({
   const [startError, setStartError] = useState<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
 
+  const online = useOnline();
+  const kept = useLocal((l) => l.showing); // a copy from the phone, to read
   const busy = starting || status === "submitted" || status === "streaming";
   const full = messages.length >= LIMITS.maxThreadMessages;
   const tooLong = input.length > LIMITS.maxMessageChars;
@@ -77,7 +80,7 @@ export function StylistChat({
 
   const send = async () => {
     const text = input.trim();
-    if (!text || busy || full || tooLong) return;
+    if (!text || busy || full || tooLong || !online) return;
     setStartError(null);
     clearError();
 
@@ -146,7 +149,16 @@ export function StylistChat({
         </p>
       )}
 
-      {full ? (
+      {kept ? (
+        <div className={`${panel} flex min-h-14 items-center justify-between gap-3 p-3 pl-4`}>
+          <p>{online ? "You're back online." : "The stylist needs a connection."}</p>
+          {online && (
+            <button type="button" onClick={() => window.location.reload()} className={button("stylist", "sm")}>
+              Carry on
+            </button>
+          )}
+        </div>
+      ) : full ? (
         <div className={`${panel} flex items-center justify-between gap-3 p-3 pl-4`}>
           <p>This chat is full.</p>
           <Link href="/assistant/new" className={button("primary", "sm")}>
@@ -189,7 +201,7 @@ export function StylistChat({
             }}
             rows={1}
             aria-label="Message the stylist"
-            placeholder="Ask the stylist"
+            placeholder={online ? "Ask the stylist" : "The stylist needs a connection"}
             className="field-sizing-content block max-h-40 w-full resize-none bg-transparent px-2 py-2 outline-none placeholder:text-muted/70"
           />
           <div className="flex items-center justify-between gap-2">
@@ -207,7 +219,7 @@ export function StylistChat({
                   Stop
                 </button>
               ) : (
-                <button type="submit" disabled={busy || !input.trim() || tooLong} className={button("stylist", "sm")}>
+                <button type="submit" disabled={busy || !online || !input.trim() || tooLong} className={button("stylist", "sm")}>
                   Send
                 </button>
               )}

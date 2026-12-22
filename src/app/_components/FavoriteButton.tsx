@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setFavorite } from "@/lib/actions/items";
+import { setFavorite } from "@/lib/offline/saves";
 import { StarIcon } from "./ui/icons";
 import { useToast } from "./ui/Toast";
 

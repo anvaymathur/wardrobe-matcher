@@ -2,7 +2,7 @@
  * Put committed work live: `npm run ship`.
  *
  * Runs types, lint and tests alongside a production build that is then opened
- * page by page. If everything passes it pushes main, waits for Vercel, and
+ * page by page, and used in a browser with the server off. If everything passes it pushes main, waits for Vercel, and
  * checks the live site. Stops at the first problem, before anything is pushed.
  */
 import { execSync, spawn } from "node:child_process";
@@ -35,7 +35,9 @@ const run = (name, command) =>
 
 const results = await Promise.all([
   run("check", "node scripts/check.mjs"),
-  run("build", "npx next build").then((ok) => ok && run("smoke", "node scripts/smoke.mjs")),
+  run("build", "npx next build").then(
+    async (ok) => ok && (await Promise.all([run("smoke", "node scripts/smoke.mjs"), run("offline", "node scripts/offline.mjs")])).every(Boolean),
+  ),
 ]);
 if (results.includes(false)) stop("fix the failures above.");
 
@@ -57,6 +59,7 @@ if (state !== "success") {
 const signin = await fetch(`${LIVE}/signin`);
 const closet = await fetch(`${LIVE}/`, { redirect: "manual" });
 const chat = await fetch(`${LIVE}/api/chat`, { method: "POST", body: "{}" });
-const live = signin.ok && closet.headers.get("location")?.includes("/signin") && chat.status === 401;
+const worker = await fetch(`${LIVE}/sw.js`);
+const live = signin.ok && worker.ok && worker.headers.get("content-type")?.includes("javascript") && closet.headers.get("location")?.includes("/signin") && chat.status === 401;
 console.log(live ? `Live and working: ${LIVE}` : `Deployed, but the live check failed: ${signin.status} / ${closet.status} / ${chat.status}`);
 process.exit(live ? 0 : 1);

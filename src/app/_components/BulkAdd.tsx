@@ -1,12 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useNav, useOnline } from "./offline/useLocal";
 import { useEffect, useRef, useState } from "react";
-import { createItem } from "@/lib/actions/items";
+import { createItem } from "@/lib/offline/saves";
 import { describePhotos } from "@/lib/actions/stylist";
 import { resizeImage, smallPhoto } from "@/lib/resizeImage";
 import { CATEGORIES, categoryLabel } from "@/lib/types";
-import { uploadPhoto } from "@/lib/uploadPhoto";
 import { CameraIcon, CloseIcon, StylistIcon } from "./ui/icons";
 import { button, field, panel } from "./ui/styles";
 import { useToast } from "./ui/Toast";
@@ -36,7 +35,8 @@ export function BulkAdd() {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const previews = useRef(new Set<string>());
-  const router = useRouter();
+  const router = useNav();
+  const online = useOnline();
   const toast = useToast();
 
   useEffect(() => {
@@ -89,19 +89,13 @@ export function BulkAdd() {
     let saved = 0;
     for (const d of todo) {
       setBusy(`Saving ${saved + 1} of ${todo.length}`);
-      try {
-        const imageUrl = await uploadPhoto(d.file);
-        const result = await createItem({ name: d.name, category: d.category, subtype: d.subtype, color: d.color, notes: d.notes, imageUrl });
-        if (!result.ok) {
-          update(d.key, { error: result.error });
-          continue;
-        }
-        saved++;
-        drop(d.key);
-      } catch (err) {
-        console.error(err);
-        update(d.key, { error: "This one didn't upload. Try again." });
+      const result = await createItem({ name: d.name, category: d.category, subtype: d.subtype, color: d.color, notes: d.notes }, d.file);
+      if (!result.ok) {
+        update(d.key, { error: result.error });
+        continue;
       }
+      saved++;
+      drop(d.key);
     }
     setBusy(null);
     if (saved) toast({ message: `Added ${saved} ${saved === 1 ? "item" : "items"}` });
@@ -118,7 +112,7 @@ export function BulkAdd() {
       </button>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void choose(e.target.files)} />
 
-      {drafts.length > readyCount && (
+      {drafts.length > readyCount && online && (
         <button type="button" onClick={() => void fillIn()} disabled={busy !== null} className={button("stylist")}>
           <StylistIcon /> Have the stylist fill these in
         </button>

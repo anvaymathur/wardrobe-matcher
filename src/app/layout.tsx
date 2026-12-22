@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
 import { cookies } from "next/headers";
+import { getCurrentUserId } from "@/lib/currentUser";
 import { Nav } from "./_components/Nav";
+import { Offline } from "./_components/offline/Offline";
 import { TimeZoneCookie } from "./_components/TimeZoneCookie";
 import { ToastProvider } from "./_components/ui/Toast";
 import "./globals.css";
@@ -32,7 +34,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" data-theme={await getTheme()} className={`${geist.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>
         <ToastProvider>
-          <main className="flex-1 pb-tabbar pt-[env(safe-area-inset-top)] sm:pb-0 sm:pt-0">{children}</main>
+          <main className="flex-1 pb-tabbar pt-[env(safe-area-inset-top)] sm:pb-0 sm:pt-0">
+            <Offline userId={await getCurrentUserId()}>{children}</Offline>
+          </main>
           <Nav />
         </ToastProvider>
         <TimeZoneCookie />

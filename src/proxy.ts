@@ -22,8 +22,8 @@ export default auth((req) => {
 });
 
 export const config = {
-  // Skip Next internals, the PWA manifest and images.
+  // Skip Next internals, the PWA manifest, the service worker and images.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|uploads|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|uploads|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)).*)",
   ],
 };

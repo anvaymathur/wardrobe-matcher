@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createOutfit } from "@/lib/actions/outfits";
+import { createOutfit } from "@/lib/offline/saves";
 import { categoryLabel as catLabel, type ItemSummary as Item } from "@/lib/types";
 import { ItemPhoto } from "./ItemPhoto";
 import { Swipeable } from "./Swipeable";

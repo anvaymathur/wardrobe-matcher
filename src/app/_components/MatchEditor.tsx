@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { removeMatch, setMatch } from "@/lib/actions/pairings";
+import { removeMatch, setMatch } from "@/lib/offline/saves";
 import { suggestMatches } from "@/lib/actions/stylist";
 import type { MatchSuggestion } from "@/lib/ai/suggestMatches";
 import { groupByCategory, MAX_TIER, tierLabel, type ItemSummary } from "@/lib/types";

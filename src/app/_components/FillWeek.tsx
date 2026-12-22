@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { savePlan } from "@/lib/actions/planner";
+import { savePlan } from "@/lib/offline/saves";
 import { planEmptyDays, type FilledDay } from "@/lib/actions/stylist";
 import type { DayPlan } from "@/lib/planner";
 import { describeWeather, type Forecast } from "@/lib/weather";
 import { longDayName, monthDay } from "@/lib/weekDates";
 import { ItemThumb } from "./ItemPhoto";
+import { useOnline } from "./offline/useLocal";
 import { StylistIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";
 import { button, field } from "./ui/styles";
@@ -22,6 +23,7 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
   const [thinking, startThinking] = useTransition();
   const [saving, startSaving] = useTransition();
   const toast = useToast();
+  const online = useOnline();
 
   const close = () => {
     setOpen(false);
@@ -61,7 +63,7 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${button("soft")} mt-4 w-full`}>
+      <button type="button" hidden={!online} onClick={() => setOpen(true)} className={`${button("soft")} mt-4 w-full`}>
         <StylistIcon className="size-4.5 text-stitch" /> Ideas for the {empty.length === 1 ? "empty day" : `${empty.length} empty days`}
       </button>
       <Sheet

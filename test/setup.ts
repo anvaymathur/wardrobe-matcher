@@ -44,20 +44,24 @@ beforeEach(async () => {
   hoisted.blob.del.mockClear();
   hoisted.current.userId = USER_A;
 
-  await prisma.chatMessage.deleteMany();
-  await prisma.chatThread.deleteMany();
-  await prisma.aiUsage.deleteMany();
-  await prisma.collectionItem.deleteMany();
-  await prisma.outfitItem.deleteMany();
-  await prisma.pairing.deleteMany();
-  await prisma.collection.deleteMany();
-  await prisma.outfit.deleteMany();
-  await prisma.item.deleteMany();
-  await prisma.user.deleteMany();
-  await prisma.user.createMany({
-    data: [
-      { id: USER_A, email: "a@test.dev" },
-      { id: USER_B, email: "b@test.dev" },
-    ],
-  });
+  // One transaction, so clearing up is one write to disk rather than a dozen.
+  await prisma.$transaction([
+    prisma.chatMessage.deleteMany(),
+    prisma.chatThread.deleteMany(),
+    prisma.aiUsage.deleteMany(),
+    prisma.collectionItem.deleteMany(),
+    prisma.outfitItem.deleteMany(),
+    prisma.pairing.deleteMany(),
+    prisma.collection.deleteMany(),
+    prisma.outfit.deleteMany(),
+    prisma.plannedDay.deleteMany(),
+    prisma.item.deleteMany(),
+    prisma.user.deleteMany(),
+    prisma.user.createMany({
+      data: [
+        { id: USER_A, email: "a@test.dev" },
+        { id: USER_B, email: "b@test.dev" },
+      ],
+    }),
+  ]);
 });

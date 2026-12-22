@@ -1,28 +1,30 @@
 "use server";
 
-import { cleanText, ownedItemIds, requireText } from "@/lib/input";
+import { claimId, ownedItemIds } from "@/lib/input";
 import { prisma } from "@/lib/prisma";
-import { change, UserError, type ActionResult } from "@/lib/result";
+import { change, type ActionResult } from "@/lib/result";
+import { readOutfit, UserError, type OutfitInput } from "@/lib/validate";
 import { isValidKey } from "@/lib/weekDates";
 
-export type OutfitInput = { name: string; notes?: string; itemIds: string[] };
-
-async function readOutfit(userId: string, input: OutfitInput) {
-  const name = requireText(input?.name, 80, "Give the outfit a name");
+async function outfitData(userId: string, input: OutfitInput) {
+  const fields = readOutfit(input);
   const itemIds = await ownedItemIds(userId, input.itemIds);
   if (itemIds.length === 0) throw new UserError("Pick at least one item");
-  return { name, notes: cleanText(input.notes, 500) || null, items: { create: itemIds.map((itemId) => ({ itemId })) } };
+  return { ...fields, items: { create: itemIds.map((itemId) => ({ itemId })) } };
 }
 
 export async function createOutfit(input: OutfitInput): Promise<ActionResult<{ id: string }>> {
-  return change("Couldn't save the outfit", async (userId) =>
-    prisma.outfit.create({ data: { ...(await readOutfit(userId, input)), userId }, select: { id: true } }),
-  );
+  return change("Couldn't save the outfit", async (userId) => {
+    const data = await outfitData(userId, input);
+    const { id, done } = await claimId(userId, input.id, (id) => prisma.outfit.findUnique({ where: { id }, select: { userId: true } }));
+    if (id && done) return { id };
+    return prisma.outfit.create({ data: { id, ...data, userId }, select: { id: true } });
+  });
 }
 
 export async function updateOutfit(id: string, input: OutfitInput): Promise<ActionResult<{ id: string }>> {
   return change("Couldn't save the outfit", async (userId) => {
-    const { items, ...fields } = await readOutfit(userId, input);
+    const { items, ...fields } = await outfitData(userId, input);
     const existing = await prisma.outfit.findFirst({ where: { id: String(id), userId }, select: { id: true } });
     if (!existing) throw new UserError("That outfit no longer exists");
     // One nested write, so the items can't be cleared without being replaced.

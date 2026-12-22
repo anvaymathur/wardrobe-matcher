@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNav } from "./offline/useLocal";
 import { useState } from "react";
-import { createCollection, updateCollection } from "@/lib/actions/collections";
-import { createOutfit, updateOutfit } from "@/lib/actions/outfits";
+import { setCookie } from "@/lib/cookies";
+import { createCollection, createOutfit, updateCollection, updateOutfit } from "@/lib/offline/saves";
 import { toggleItem } from "@/lib/selection";
 import type { ItemSummary } from "@/lib/types";
 import { ItemPicker } from "./ItemPicker";
@@ -42,7 +42,7 @@ export function OutfitForm({
   const [selected, setSelected] = useState(outfit?.itemIds ?? startWith);
   const { save, saving } = useSave();
   const toast = useToast();
-  const router = useRouter();
+  const router = useNav();
 
   if (items.length === 0) return <NoItems />;
   const picked = inOrder(items, selected);
@@ -90,7 +90,7 @@ export function CollectionForm({ items, collection }: { items: ItemSummary[]; co
   const [selected, setSelected] = useState(collection?.itemIds ?? []);
   const { save, saving } = useSave();
   const toast = useToast();
-  const router = useRouter();
+  const router = useNav();
 
   if (items.length === 0) return <NoItems />;
 
@@ -98,7 +98,8 @@ export function CollectionForm({ items, collection }: { items: ItemSummary[]; co
     if (!name.trim()) return toast({ message: "Give the collection a name first.", error: true });
     const input = { name, itemIds: selected };
     save(() => (collection ? updateCollection(collection.id, input) : createCollection(input)), {
-      onSuccess: () => {
+      onSuccess: ({ id }) => {
+        if (!collection) setCookie("collection", id); // switch the closet to it
         toast({ message: collection ? "Changes saved" : `Now showing ${name.trim()}` });
         router.push("/");
       },

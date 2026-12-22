@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { isBlobUrl } from "@/lib/input";
+import { isBlobUrl } from "@/lib/validate";
 import type { ItemSummary } from "@/lib/types";
 
 // Draws an outfit as a PNG, for home screen widgets and for sharing.

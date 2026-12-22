@@ -1,11 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useNav } from "./offline/useLocal";
 import { useState } from "react";
-import { deleteCollection } from "@/lib/actions/collections";
-import { deleteItem } from "@/lib/actions/items";
-import { deleteOutfit } from "@/lib/actions/outfits";
-import { deleteChatThread } from "@/lib/actions/stylist";
+import { deleteChatThread, deleteCollection, deleteItem, deleteOutfit } from "@/lib/offline/saves";
 import { TrashIcon } from "./ui/icons";
 import { ConfirmSheet } from "./ui/Sheet";
 import { button } from "./ui/styles";
@@ -24,7 +21,7 @@ export function DeleteButton({ kind, id, name, then, iconOnly = false }: { kind:
   const [asking, setAsking] = useState(false);
   const { save, saving } = useSave();
   const toast = useToast();
-  const router = useRouter();
+  const router = useNav();
   const { run, warning } = KINDS[kind];
 
   return (

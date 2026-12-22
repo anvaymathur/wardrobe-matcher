@@ -8,6 +8,7 @@ Keep track of your clothes, what goes with what, and what to wear this week. Bui
 - **Week:** swipe between weeks, add notes, swap days, stop pieces repeating, see the forecast, get ideas for empty days.
 - **Stylist:** match and outfit ideas, naming clothes from photos, and a chat that knows your closet and finds what to shop for.
 - **On your phone:** a home screen widget and a calendar feed with your planned outfits.
+- **Offline:** everything except the stylist works without a connection. Changes are kept on the phone and sent later.
 - **What you wear:** your most worn pieces, and what you've forgotten about.
 
 ## Run it
@@ -17,6 +18,7 @@ npm install
 npm run demo    # sample clothes, no accounts or keys; then open localhost:3101
 npm run dev     # your own .env (copy .env.example), then `npx prisma db push`
 npm run check   # types, lint and tests together
+npm run offline # use the built app in a browser with the server off
 npm run ship    # check everything, push, and test the live site
 ```
 
@@ -27,6 +29,7 @@ npm run ship    # check everything, push, and test the live site
 | `src/proxy.ts` | Sends signed-out visitors to sign in |
 | `src/lib/*.ts` | Reads. Every query is limited to `requireUserId()` |
 | `src/lib/actions/` | Writes. Each goes through `change()`, which checks the user, refreshes pages and returns `{ ok, data \| error }` |
+| `src/lib/offline/` | The phone's copy of the data, changes waiting to be sent, and sending them. `public/sw.js` opens the app without a connection |
 | `src/lib/ai/` | Stylist prompts, limits (`models.ts`), safety rules (`guard.ts`) and the free AI services (`provider.ts`) |
 | `src/lib/publicFetch.ts` | The only place that fetches an address someone typed; refuses private networks |
 | `src/lib/widget.ts` | Private links for widgets and calendars |

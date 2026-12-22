@@ -59,6 +59,8 @@ export function ConfirmSheet({
   title,
   children,
   confirmLabel,
+  keepLabel = "Keep it",
+  pendingLabel = "Deleting…",
   pending = false,
 }: {
   open: boolean;
@@ -67,6 +69,8 @@ export function ConfirmSheet({
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  keepLabel?: string;
+  pendingLabel?: string;
   pending?: boolean;
 }) {
   return (
@@ -74,10 +78,10 @@ export function ConfirmSheet({
       <p className="text-[0.9375rem] text-muted">{children}</p>
       <div className="mt-5 grid grid-cols-2 gap-2">
         <button type="button" onClick={onClose} className={button("soft")}>
-          Keep it
+          {keepLabel}
         </button>
         <button type="button" onClick={onConfirm} disabled={pending} className={`${button("soft")} !bg-danger !text-surface`}>
-          {pending ? "Deleting…" : confirmLabel}
+          {pending ? pendingLabel : confirmLabel}
         </button>
       </div>
     </Sheet>

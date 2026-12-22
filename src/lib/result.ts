@@ -1,12 +1,13 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUserId } from "@/lib/currentUser";
+import { UserError } from "@/lib/validate";
+
+export { UserError };
 
 /** Actions return failures instead of throwing: Next replaces thrown messages
- * with a generic one in production, and the UI needs to say what went wrong. */
-export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
-
-/** An error whose message is written for the person using the app. */
-export class UserError extends Error {}
+ * with a generic one in production, and the UI needs to say what went wrong.
+ * `retry` marks a fault on our side, where the same change may work later. */
+export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string; retry?: true };
 
 /**
  * Run a change for the signed-in user. Pages are refreshed on success
@@ -29,6 +30,6 @@ export async function change<T>(
   } catch (err) {
     if (err instanceof UserError) return { ok: false, error: err.message };
     console.error(fallback, err);
-    return { ok: false, error: `${fallback}. Please try again.` };
+    return { ok: false, error: `${fallback}. Please try again.`, retry: true };
   }
 }

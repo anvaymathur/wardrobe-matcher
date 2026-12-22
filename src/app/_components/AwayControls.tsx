@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setAway } from "@/lib/actions/items";
+import { setAway } from "@/lib/offline/saves";
 import { AWAY, type Away } from "@/lib/types";
 import { BoxIcon, WashIcon } from "./ui/icons";
 import { chip } from "./ui/styles";

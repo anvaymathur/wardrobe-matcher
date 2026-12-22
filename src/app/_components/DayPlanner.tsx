@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNav } from "./offline/useLocal";
 import { useState } from "react";
-import { savePlan, setWeekBlock } from "@/lib/actions/planner";
+import { savePlan, setWeekBlock } from "@/lib/offline/saves";
 import type { Outfit } from "@/lib/outfits";
 import { toggleItem } from "@/lib/selection";
 import type { ItemSummary } from "@/lib/types";
@@ -49,7 +49,7 @@ export function DayPlanner({
   const { forecast } = useForecast();
   const weather = forecast?.days[date];
   const toast = useToast();
-  const router = useRouter();
+  const router = useNav();
 
   if (items.length === 0) {
     return (

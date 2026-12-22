@@ -65,9 +65,10 @@ describe("outfits", () => {
 });
 
 describe("collections", () => {
-  it("becomes active when created, and stops being active when deleted", async () => {
+  it("limits the closet to its items while it's chosen, and leaves them when deleted", async () => {
     const created = await createCollection({ name: "Trip", itemIds: ["top", "theirs"] });
     if (!created.ok) throw new Error(created.error);
+    cookieStore.set("collection", created.data.id); // the browser does this
     expect(await getActiveCollection()).toEqual({ id: created.data.id, name: "Trip" });
     expect((await getCollection(created.data.id))?.itemIds).toEqual(["top"]);
 
@@ -75,7 +76,7 @@ describe("collections", () => {
     expect(await getCollection(created.data.id)).toMatchObject({ name: "Japan", itemIds: ["bot"] });
 
     await deleteCollection(created.data.id);
-    expect(cookieStore.has("collection")).toBe(false);
+    expect(await getActiveCollection()).toBeNull();
     expect(await prisma.item.count({ where: { userId: USER_A } })).toBe(2);
   });
 });

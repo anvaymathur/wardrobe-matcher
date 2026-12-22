@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOnline } from "./offline/useLocal";
 import { ShareIcon } from "./ui/icons";
 import { button } from "./ui/styles";
 import { useToast } from "./ui/Toast";
@@ -10,7 +11,10 @@ export function ShareOutfit({ id, name }: { id: string; name: string }) {
   const [making, setMaking] = useState(false);
   const toast = useToast();
 
+  const online = useOnline();
+
   const share = async () => {
+    if (!online) return toast({ message: "Sharing a picture needs a connection.", error: true });
     setMaking(true);
     try {
       const res = await fetch(`/api/outfits/${id}/picture`);

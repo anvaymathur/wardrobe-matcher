@@ -2,11 +2,10 @@
  * Open every page of the production build with sample data: `npm run smoke`
  * (after `next build`). Catches pages that compile but break when opened.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { startBuilt } from "./built-app.mjs";
 import { COOKIE, prepareDemo, WIDGET_TOKEN } from "./demo-data.mjs";
 
 const PORT = 3200;
-const BASE = `http://localhost:${PORT}`;
 
 // [path, text that must be on the page]
 const PAGES = [
@@ -30,25 +29,18 @@ const PAGES = [
   ["/insights", "Worn the most"],
   ["/settings", "Sign out"],
   ["/settings/widget", "Make a new link"],
+  ["/offline", "offline-shell"],
 ];
 
 const { env, token } = await prepareDemo("prisma/preview-smoke.db");
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "localhost", "--port", String(PORT)], { env });
-let log = "";
-server.stdout.on("data", (d) => (log += d));
-server.stderr.on("data", (d) => (log += d));
+const server = await startBuilt(PORT, env);
 
 const failures = [];
 const expect = (ok, message) => ok || failures.push(message);
-const get = (path, init) => fetch(BASE + path, { redirect: "manual", ...init });
+const get = (path, init) => fetch(server.base + path, { redirect: "manual", ...init });
 const signedIn = { headers: { cookie: `${COOKIE}=${token}` } };
 
 try {
-  for (let i = 0; ; i++) {
-    if (await get("/signin").then((r) => r.ok, () => false)) break;
-    if (i === 60) throw new Error("the server didn't start");
-    await new Promise((r) => setTimeout(r, 250));
-  }
   await Promise.all(
     PAGES.map(async ([path, text]) => {
       const res = await get(path, signedIn);
@@ -61,6 +53,8 @@ try {
   );
   expect((await get("/api/chat", { method: "POST", body: "{}" })).status === 401, "/api/chat is open to signed-out visitors");
   expect((await get(`/api/widget/${"x".repeat(32)}`)).status === 404, "a made-up widget link works");
+  expect((await get("/api/sync")).status === 401, "/api/sync is open to signed-out visitors");
+  expect((await get("/sw.js")).headers.get("content-type")?.includes("javascript"), "the offline worker isn't being served");
   expect((await get("/api/export")).status === 401, "/api/export is open to signed-out visitors");
   expect((await (await get("/api/export", signedIn)).json()).items.length > 5, "the data download is missing items");
   const widget = await get(`/api/widget/${WIDGET_TOKEN}?size=small`);
@@ -81,12 +75,11 @@ try {
 } catch (err) {
   failures.push(err.message);
 } finally {
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"]);
-  else server.kill();
+  server.stop();
 }
 
 if (failures.length) {
-  console.error(`FAIL  smoke\n${failures.join("\n")}\n\nServer log:\n${log.slice(-3000)}`);
+  console.error(`FAIL  smoke\n${failures.join("\n")}\n\nServer log:\n${server.log().slice(-3000)}`);
   process.exit(1);
 }
 console.log(`PASS  smoke (${PAGES.length} pages, signed in and signed out)`);

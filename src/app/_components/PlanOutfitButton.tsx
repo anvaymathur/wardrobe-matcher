@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { planOutfit } from "@/lib/actions/outfits";
+import { planOutfit } from "@/lib/offline/saves";
 import { addDays, longDayName, monthDay, weekStartKey } from "@/lib/weekDates";
 import { CalendarIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";

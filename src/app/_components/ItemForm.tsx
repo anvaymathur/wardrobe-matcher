@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNav, useOnline } from "./offline/useLocal";
 import { useState, useTransition, type ReactNode } from "react";
 import type { ImportResult } from "@/app/api/import/route";
-import { createItem, updateItem, type ItemInput } from "@/lib/actions/items";
+import { createItem, updateItem } from "@/lib/offline/saves";
 import { describePhotos } from "@/lib/actions/stylist";
 import { fileFromDataUrl, resizeImage, smallPhoto } from "@/lib/resizeImage";
-import type { ActionResult } from "@/lib/result";
 import { CATEGORIES, categoryLabel, COMMON_TYPES, isCategory } from "@/lib/types";
-import { uploadPhoto } from "@/lib/uploadPhoto";
 import { PhotoField, type PhotoChange } from "./PhotoField";
 import { StylistIcon } from "./ui/icons";
 import { button, chip, field } from "./ui/styles";
@@ -39,8 +37,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-/** Add an item, or edit `item`. The photo goes straight from the browser to
- * Blob storage; the server action only receives its address. */
+/** Add an item, or edit `item`. */
 export function ItemForm({ item }: { item?: EditableItem }) {
   const [values, setValues] = useState(() =>
     item
@@ -51,7 +48,8 @@ export function ItemForm({ item }: { item?: EditableItem }) {
   const [imported, setImported] = useState<string>(); // preview of a photo from a shop
   const [round, setRound] = useState(0); // remounts the photo field after "add another"
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const router = useNav();
+  const online = useOnline();
   const toast = useToast();
   const { save, saving } = useSave();
 
@@ -66,17 +64,10 @@ export function ItemForm({ item }: { item?: EditableItem }) {
     if (!values.subtype.trim()) return setError("Say what type it is.");
 
     save(
-      async (): Promise<ActionResult<{ id: string }>> => {
-        const input: ItemInput = { ...values, removeImage: photo === "remove" };
-        if (photo instanceof File) {
-          try {
-            input.imageUrl = await uploadPhoto(photo);
-          } catch (err) {
-            console.error(err);
-            return { ok: false, error: "The photo didn't upload. Try again, or save without it." };
-          }
-        }
-        return item ? updateItem(item.id, input) : createItem(input);
+      () => {
+        const input = { ...values, removeImage: photo === "remove" };
+        const file = photo instanceof File ? photo : null;
+        return item ? updateItem(item.id, input, file) : createItem(input, file);
       },
       {
         onSuccess: ({ id }) => {
@@ -134,7 +125,7 @@ export function ItemForm({ item }: { item?: EditableItem }) {
       )}
       <div>
         <PhotoField key={round} current={item?.imagePath ?? null} preview={imported} onChange={setPhoto} />
-        {photo instanceof File && (
+        {photo instanceof File && online && (
           <div className="mt-2 flex justify-center">
             <button type="button" onClick={fillFromPhoto} disabled={looking} className={button("stylist", "sm")}>
               <StylistIcon className="size-4.5" /> {looking ? "Looking…" : "Fill in from the photo"}
@@ -210,6 +201,7 @@ function LinkImport({ onImport }: { onImport: (details: Partial<typeof BLANK>, p
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
+  const online = useOnline();
 
   const read = () =>
     startReading(async () => {
@@ -228,9 +220,11 @@ function LinkImport({ onImport }: { onImport: (details: Partial<typeof BLANK>, p
   if (!open) {
     return (
       <div className="-mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setOpen(true)} className={button("soft", "sm")}>
-          Start from a shop link
-        </button>
+        {online && (
+          <button type="button" onClick={() => setOpen(true)} className={button("soft", "sm")}>
+            Start from a shop link
+          </button>
+        )}
         <Link href="/items/import" className={button("soft", "sm")}>
           Add several photos
         </Link>

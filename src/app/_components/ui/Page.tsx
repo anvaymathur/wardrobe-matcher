@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronLeftIcon } from "./icons";
+import { button, panel } from "./styles";
 
 const WIDTH = { narrow: "max-w-xl", medium: "max-w-3xl", wide: "max-w-6xl" } as const;
 
@@ -55,6 +56,16 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
   );
 }
 
+export function SettingsSection({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      <div className={`${panel} px-4 py-2`}>{children}</div>
+      {note && <p className="mt-2 text-sm text-muted">{note}</p>}
+    </section>
+  );
+}
+
 /** Nothing here yet: what this is for, and the way to start. */
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
@@ -63,5 +74,16 @@ export function Empty({ title, children, action }: { title: string; children?: R
       {children && <p className="mt-1 max-w-sm text-balance text-[0.9375rem] text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
+  );
+}
+
+/** What a page shows when what it's about is gone. */
+export function NothingHere() {
+  return (
+    <Page>
+      <Empty title="Nothing here" action={<Link href="/" className={button()}>Go to your closet</Link>}>
+        It may have been deleted, or the link is wrong.
+      </Empty>
+    </Page>
   );
 }

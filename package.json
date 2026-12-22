@@ -14,6 +14,7 @@
     "demo": "node scripts/demo.mjs",
     "check": "node scripts/check.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "offline": "node scripts/offline.mjs",
     "ship": "node scripts/ship.mjs",
     "postinstall": "prisma generate"
   },

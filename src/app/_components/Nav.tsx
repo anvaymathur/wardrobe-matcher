@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { isShellDocument } from "@/lib/offline/device";
 import { CalendarIcon, ChatIcon, HangerIcon, OutfitIcon, PlusIcon, SlidersIcon } from "./ui/icons";
 
 const TABS = [
@@ -15,9 +17,19 @@ const TABS = [
 const isActive = (tab: (typeof TABS)[number], pathname: string) =>
   pathname === tab.href || tab.paths.some((p) => pathname.startsWith(p));
 
+const never = () => () => {};
+
+/** The address, except while React matches itself to a kept offline page: that
+ * was drawn for /offline, whatever address it's being shown at. */
+function useShownPathname() {
+  const pathname = usePathname();
+  const settled = useSyncExternalStore(never, () => true, () => false);
+  return !settled && isShellDocument() ? "/offline" : pathname;
+}
+
 /** Top bar on larger screens, tab bar on phones. */
 export function Nav() {
-  const pathname = usePathname();
+  const pathname = useShownPathname();
   if (pathname === "/signin") return null;
 
   return (

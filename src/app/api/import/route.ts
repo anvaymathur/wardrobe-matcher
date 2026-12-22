@@ -1,5 +1,5 @@
 import { getCurrentUserId } from "@/lib/currentUser";
-import { cleanText } from "@/lib/input";
+import { cleanText } from "@/lib/validate";
 import { readProductLink } from "@/lib/links";
 import { readProductPage, type ProductDetails } from "@/lib/productPage";
 import { publicFetch } from "@/lib/publicFetch";

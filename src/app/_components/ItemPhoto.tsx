@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { isLocalPhoto } from "@/lib/offline/device";
 import { AWAY, isAway, type ItemSummary } from "@/lib/types";
 import { BoxIcon, WashIcon } from "./ui/icons";
 
@@ -49,7 +50,7 @@ export function ItemPhoto({
           sizes={sizes}
           loading={eager ? "eager" : "lazy"}
           draggable={false}
-          unoptimized={failures > 0 || src.endsWith(".gif")}
+          unoptimized={failures > 0 || src.endsWith(".gif") || isLocalPhoto(src)}
           onError={() => setFailed({ src, times: failures + 1 })}
           className="object-cover"
         />

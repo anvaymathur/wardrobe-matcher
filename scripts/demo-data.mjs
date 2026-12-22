@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@libsql/client";
 import { encode } from "next-auth/jwt";
@@ -63,9 +63,13 @@ export async function prepareDemo(file) {
   mkdirSync("public/uploads", { recursive: true });
   await add("User", { id: "demo", email: "demo@example.test", name: "Demo" });
   for (const [i, [id, name, category, subtype, color, fill]] of ITEMS.entries()) {
-    if (fill) {
+    const photo = `public/uploads/demo-${id}.jpg`;
+    if (fill && !existsSync(photo)) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 400 400"><rect width="400" height="400" fill="#dcdfe4"/><path d="${SHAPES[category]}" fill="${fill}" stroke="#0003" stroke-width="3"/></svg>`;
-      await sharp(Buffer.from(svg)).jpeg().toFile(`public/uploads/demo-${id}.jpg`);
+      // In one step: another check may be reading it.
+      const draft = `${photo}.${process.pid}`;
+      await sharp(Buffer.from(svg)).jpeg().toFile(draft);
+      renameSync(draft, photo);
     }
     await add("Item", {
       id, name, category, subtype, color, userId: "demo",

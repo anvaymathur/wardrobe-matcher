@@ -1,22 +1,18 @@
 "use server";
 
-import { cleanText, ownedItemIds, requireText } from "@/lib/input";
+import { claimId, ownedItemIds } from "@/lib/input";
 import { getPlansForRange, type DayPlan } from "@/lib/planner";
 import { prisma } from "@/lib/prisma";
-import { change, UserError, type ActionResult } from "@/lib/result";
+import { change, type ActionResult } from "@/lib/result";
+import { readNote, requireDate, requireText, UserError, type PlanInput } from "@/lib/validate";
 import { isValidKey, weekStartKey } from "@/lib/weekDates";
 
-function requireDate(value: unknown): string {
-  if (!isValidKey(value)) throw new UserError("That isn't a valid day");
-  return value;
-}
-
 /** Save a day's items and note. With neither, the day is cleared. */
-export async function savePlan(date: string, plan: { itemIds: string[]; note?: string }): Promise<ActionResult> {
+export async function savePlan(date: string, plan: PlanInput): Promise<ActionResult> {
   return change("Couldn't save the plan", async (userId) => {
     const day = requireDate(date);
     const itemIds = await ownedItemIds(userId, plan?.itemIds);
-    const note = cleanText(plan?.note, 280) || null;
+    const note = readNote(plan);
 
     if (itemIds.length === 0 && !note) {
       await prisma.plannedDay.deleteMany({ where: { userId, date: day } });
@@ -88,15 +84,18 @@ export async function setWeekBlock(date: string, itemId: string, blocked: boolea
 }
 
 /** Copy a planned day into Outfits. */
-export async function savePlanAsOutfit(date: string, name: string): Promise<ActionResult<{ id: string }>> {
+export async function savePlanAsOutfit(date: string, name: string, newId?: string): Promise<ActionResult<{ id: string }>> {
   return change("Couldn't save the outfit", async (userId) => {
     const day = await prisma.plannedDay.findUnique({
       where: { userId_date: { userId, date: requireDate(date) } },
       select: { items: { select: { itemId: true } } },
     });
     if (!day?.items.length) throw new UserError("Nothing is planned that day");
+    const { id, done } = await claimId(userId, newId, (id) => prisma.outfit.findUnique({ where: { id }, select: { userId: true } }));
+    if (id && done) return { id };
     return prisma.outfit.create({
       data: {
+        id,
         name: requireText(name, 80, "Give the outfit a name"),
         userId,
         items: { create: day.items.map(({ itemId }) => ({ itemId })) },

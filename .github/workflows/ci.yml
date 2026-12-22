@@ -22,3 +22,4 @@ jobs:
         env:
           DATABASE_URL: file:./dev.db
       - run: npm run smoke
+      - run: npm run offline

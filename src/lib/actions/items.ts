@@ -1,75 +1,46 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { getCurrentUserId } from "@/lib/currentUser";
-import { cleanText, isBlobUrl, ownedItemIds, requireText } from "@/lib/input";
-import { readProductLink } from "@/lib/links";
+import { claimId, ownedItemIds } from "@/lib/input";
 import { prisma } from "@/lib/prisma";
-import { change, UserError, type ActionResult } from "@/lib/result";
+import { change, type ActionResult } from "@/lib/result";
 import { deleteUnusedImage } from "@/lib/storage";
-import { isAway, isCategory, type Away } from "@/lib/types";
+import { isAway, type Away } from "@/lib/types";
+import { cleanText, isBlobUrl, readItem, UserError, type ItemInput } from "@/lib/validate";
 
-export type ItemInput = {
-  name: string;
-  category: string;
-  subtype: string;
-  color?: string;
-  notes?: string;
-  sourceUrl?: string;
-  /** A photo just uploaded to Blob. Leave out to keep the current one. */
-  imageUrl?: string;
-  /** Take the current photo off the item. */
-  removeImage?: boolean;
-};
-
-function readItem(input: ItemInput) {
-  const name = requireText(input?.name, 120, "Give the item a name");
-  const category = input.category;
-  if (!isCategory(category)) throw new UserError("Choose a category");
-  const subtype = requireText(input.subtype, 60, "Say what type it is, like “jeans”");
-
-  const sourceUrl = readProductLink(cleanText(input.sourceUrl, 2000));
-  if (sourceUrl === false) throw new UserError("The product link needs to be a web address (https://…)");
-
-  const imageUrl = cleanText(input.imageUrl, 2000) || null;
-  if (imageUrl && !isBlobUrl(imageUrl)) throw new UserError("That photo couldn't be attached");
-
-  return {
-    fields: {
-      name,
-      category,
-      subtype,
-      color: cleanText(input.color, 60) || null,
-      notes: cleanText(input.notes, 1000) || null,
-      sourceUrl,
-    },
-    imageUrl,
-  };
+function readPhoto(input: ItemInput): string | null {
+  const url = cleanText(input.imageUrl, 2000);
+  if (url && !isBlobUrl(url)) throw new UserError("That photo couldn't be attached");
+  return url || null;
 }
 
-/** The photo is uploaded before the item is saved. If saving then fails, the
- * photo belongs to nothing, so clear it up; trying again uploads it afresh. */
+/** The photo is uploaded before the item is saved. If the item is refused, the
+ * photo belongs to nothing, so clear it up. After a fault on our side it stays:
+ * the phone will send the same item, with the same photo, again. */
 async function orDiscardPhoto<T>(input: ItemInput, result: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const saved = await result;
   const photo = cleanText(input?.imageUrl, 2000);
-  if (!saved.ok && isBlobUrl(photo) && (await getCurrentUserId())) await deleteUnusedImage(photo);
+  if (!saved.ok && !saved.retry && isBlobUrl(photo) && (await getCurrentUserId())) await deleteUnusedImage(photo);
   return saved;
 }
 
 export async function createItem(input: ItemInput): Promise<ActionResult<{ id: string }>> {
   const result = change("Couldn't add the item", async (userId) => {
-    const { fields, imageUrl } = readItem(input);
+    const fields = readItem(input);
+    const imagePath = readPhoto(input);
+    const { id, done } = await claimId(userId, input.id, (id) => prisma.item.findUnique({ where: { id }, select: { userId: true } }));
+    if (id && done) return { id };
 
     // Adding an item while looking at a collection puts it in that collection.
-    const activeId = (await cookies()).get("collection")?.value;
-    const collection = activeId
-      ? await prisma.collection.findFirst({ where: { id: activeId, userId }, select: { id: true } })
+    const collection = input.collectionId
+      ? await prisma.collection.findFirst({ where: { id: String(input.collectionId), userId }, select: { id: true } })
       : null;
 
     return prisma.item.create({
       data: {
+        id,
         ...fields,
-        imagePath: imageUrl,
+        imagePath,
         userId,
         collections: collection ? { create: { collectionId: collection.id } } : undefined,
       },
@@ -81,7 +52,8 @@ export async function createItem(input: ItemInput): Promise<ActionResult<{ id: s
 
 export async function updateItem(id: string, input: ItemInput): Promise<ActionResult<{ id: string }>> {
   const result = change("Couldn't save the changes", async (userId) => {
-    const { fields, imageUrl } = readItem(input);
+    const fields = readItem(input);
+    const imageUrl = readPhoto(input);
     const existing = await prisma.item.findFirst({ where: { id: String(id), userId }, select: { id: true, imagePath: true } });
     if (!existing) throw new UserError("That item no longer exists");
 

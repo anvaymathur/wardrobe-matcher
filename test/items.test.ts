@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createItem, deleteItem, setAway, setFavorite, updateItem, type ItemInput } from "@/lib/actions/items";
+import { createItem, deleteItem, setAway, setFavorite, updateItem } from "@/lib/actions/items";
 import { getClosetItems, getItems, getItemUsage } from "@/lib/items";
 import { prisma } from "@/lib/prisma";
-import { blob, cookieStore, setCurrentUser, USER_A, USER_B } from "./setup";
+import type { ItemInput } from "@/lib/validate";
+import { blob, setCurrentUser, USER_A, USER_B } from "./setup";
 
 const BLOB_URL = "https://abc123.public.blob.vercel-storage.com/items/shirt-x1y2.jpg";
 const OLD_URL = "https://abc123.public.blob.vercel-storage.com/items/old-z9.jpg";
@@ -35,10 +36,8 @@ describe("creating items", () => {
     const mine = await prisma.collection.create({ data: { name: "Trip", userId: USER_A } });
     const theirs = await prisma.collection.create({ data: { name: "Theirs", userId: USER_B } });
 
-    cookieStore.set("collection", mine.id);
-    await createItem({ ...tee, name: "Packed" });
-    cookieStore.set("collection", theirs.id);
-    await createItem({ ...tee, name: "Loose" });
+    await createItem({ ...tee, name: "Packed", collectionId: mine.id });
+    await createItem({ ...tee, name: "Loose", collectionId: theirs.id });
 
     expect((await getItems({ collectionId: mine.id })).map((i) => i.name)).toEqual(["Packed"]);
     expect(await prisma.collectionItem.count({ where: { collectionId: theirs.id } })).toBe(0);

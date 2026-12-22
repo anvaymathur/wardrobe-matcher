@@ -1,6 +1,6 @@
 import type { FilePart } from "ai";
 import { cookies } from "next/headers";
-import { isBlobUrl } from "@/lib/input";
+import { isBlobUrl } from "@/lib/validate";
 import { prisma } from "@/lib/prisma";
 import { AWAY, CATEGORIES, isAway } from "@/lib/types";
 import { LIMITS } from "./models";

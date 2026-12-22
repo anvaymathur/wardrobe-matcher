@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useNav } from "./offline/useLocal";
 import { useDeferredValue, useMemo, useState } from "react";
-import { deleteItem, setAway, setFavorite } from "@/lib/actions/items";
+import { deleteItem, setAway, setFavorite } from "@/lib/offline/saves";
 import { filterCloset, NO_FILTER, readFilter, SORTS, writeFilter, type ClosetFilter, type Sort } from "@/lib/closetFilter";
 import { setCookie } from "@/lib/cookies";
 import type { ClosetItem } from "@/lib/items";
@@ -39,7 +40,7 @@ export function ClosetView({
   const [collectionId, setCollectionId] = useState(initialCollectionId);
   const [choosing, setChoosing] = useState(false);
   const [deleting, setDeleting] = useState<ClosetItem | null>(null);
-  const router = useRouter();
+  const router = useNav();
   const toast = useToast();
   const { save, saving } = useSave();
 

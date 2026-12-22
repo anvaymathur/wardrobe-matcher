@@ -2,6 +2,38 @@
 
 What changed, what I decided and why, and what's left. Newest first.
 
+## 22 December 2026, offline
+
+The whole app now works without a connection, apart from the stylist.
+
+### Needs your attention
+
+1. **Open the app once with a connection**, then try it in airplane mode. Settings → Offline says how many items and photos are ready. I tested this in Chrome on this computer, not on a phone.
+2. **Use it from your home screen.** iPhones clear a website's saved data after about a week without a visit, but leave home screen apps alone.
+
+### How it works
+
+- Your phone keeps a copy of your clothes, photos, outfits, plans, collections and recent chats.
+- With no connection, every page opens from that copy. You can add items with photos, edit, match, wash, plan, swap days and delete. A line at the top says how many changes are waiting.
+- When you're back, they're sent in order. If one can't be saved, say because you deleted the item on another device, it tells you which and why.
+- These still need a connection: the stylist, shop links, sharing a picture, making widget links, downloading your data and signing out.
+
+### Decisions
+
+| Situation | Decision | Why |
+| --- | --- | --- |
+| Offline could take over the whole app, or only step in when needed. | With a connection, pages work exactly as before. The phone's copy takes over when there isn't one. | Much less could go wrong for everyday use. Both draw the same screens, so they look the same. |
+| A dropped connection can hide whether a change was saved. | Every change can be sent twice without harm. | Nothing is lost, and nothing is added twice. |
+| The same thing changed on two devices. | The last one sent wins. | Usual for apps like this, and simple to predict. |
+| A photo that keeps failing to upload could block everything behind it. | After three tries the item is saved without it, and you're told. | One bad photo shouldn't hold up the rest. |
+| Your clothes are now stored on the phone. | Signing out removes them, and warns you first if changes are still waiting. | Someone else may use the phone next. |
+| Reminders like "plan tomorrow". | Dropped. | You said they're not needed. |
+
+### Workflow
+
+- `npm run offline` drives a real browser with the server switched off: all pages, adding an item with a photo, planning, swapping, then reconnecting. It's part of `npm run ship` and of the checks on GitHub.
+- Tests run every change on both the phone's copy and the server, and fail if they disagree or if a page has no offline version.
+
 ## 22 December 2026, second session
 
 Everything here is live, and there's nothing to pay for.
@@ -50,8 +82,6 @@ Everything here is live, and there's nothing to pay for.
 
 ### Still to do
 
-- Reminders, like "plan tomorrow" at 8pm. The calendar feed covers some of this.
-- Working fully offline.
 - Test shop links against more shops, and suggest a screenshot when one refuses.
 
 ## 22 December 2026, first session
