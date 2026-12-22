@@ -8,6 +8,8 @@
  * it's safe to run on every build. When you add a new table/index in the Prisma
  * schema, add the matching idempotent statement here.
  *
+ * test/schema.test.ts fails if this and the Prisma schema ever disagree.
+ *
  * Local/dev builds use a `file:` URL that already has the schema (from
  * `prisma migrate dev`), so we skip those.
  */
@@ -16,7 +18,7 @@ import { createClient } from "@libsql/client";
 const url = process.env.DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
-if (!url || !/^(libsql|https?|wss?):/.test(url)) {
+if (!url || (!/^(libsql|https?|wss?):/.test(url) && !process.env.MIGRATE_LOCAL_FILE)) {
   console.log("[migrate-turso] No remote database URL — skipping (local build).");
   process.exit(0);
 }
@@ -86,6 +88,17 @@ const statements = [
     CONSTRAINT "ChatMessage_threadId_fkey" FOREIGN KEY ("threadId") REFERENCES "ChatThread" ("id") ON DELETE CASCADE ON UPDATE CASCADE
   )`,
   `CREATE INDEX IF NOT EXISTS "ChatMessage_threadId_position_idx" ON "ChatMessage"("threadId", "position")`,
+
+  // Private addresses for phone widgets and calendars (added 2026-12-22)
+  `CREATE TABLE IF NOT EXISTS "WidgetLink" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "tokenHash" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "userId" TEXT NOT NULL,
+    CONSTRAINT "WidgetLink_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "WidgetLink_tokenHash_key" ON "WidgetLink"("tokenHash")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "WidgetLink_userId_key" ON "WidgetLink"("userId")`,
 ];
 
 // SQLite has no "ADD COLUMN IF NOT EXISTS", so add a column only when missing
@@ -103,5 +116,6 @@ for (const sql of statements) {
 // Column additions (idempotent).
 await ensureColumn(db, "Item", "noRepeat", `"noRepeat" BOOLEAN NOT NULL DEFAULT false`);
 await ensureColumn(db, "PlannedDay", "note", `"note" TEXT`);
+await ensureColumn(db, "Item", "away", `"away" TEXT`);
 
 console.log("[migrate-turso] Schema ensured on the remote database.");

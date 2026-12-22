@@ -48,3 +48,21 @@ export function SwipeSettingsForm({ initial }: { initial: SwipeSettings }) {
     </label>
   ));
 }
+
+export function StylistPhotosToggle({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-b border-line">
+      <span>Let the stylist see item photos</span>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setOn(e.target.checked);
+          setCookie("stylistPhotos", e.target.checked ? "on" : "off");
+        }}
+        className="size-5 accent-accent"
+      />
+    </label>
+  );
+}

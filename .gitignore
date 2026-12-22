@@ -51,7 +51,7 @@ next-env.d.ts
 /dev.db
 /dev.db-journal
 /prisma/test*.db*
-/prisma/preview.db*
+/prisma/preview*.db*
 
 # uploaded images
 /public/uploads/*

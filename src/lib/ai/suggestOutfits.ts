@@ -4,7 +4,8 @@ import { CATEGORIES } from "@/lib/types";
 import { UserError } from "@/lib/result";
 import { AliasTable, closetIndex, describeItem, imagePart, loadCloset, type Closet } from "./closet";
 import { STYLIST_POLICY } from "./guard";
-import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
+import { LIMITS } from "./models";
+import { stylistModel } from "./provider";
 
 export type OutfitSuggestion = { name: string; itemIds: string[]; reason: string };
 
@@ -73,7 +74,7 @@ export function filterOutfitSuggestions(
 export async function suggestOutfitsFor(
   userId: string,
   input: { brief?: string; anchorItemIds?: string[] },
-  model: LanguageModel = STYLIST_MODEL,
+  model: LanguageModel = stylistModel(),
 ): Promise<OutfitSuggestion[]> {
   const closet = await loadCloset(userId);
   if (closet.items.length < 2) throw new UserError("Add a few more items to your closet first.");
@@ -111,7 +112,6 @@ export async function suggestOutfitsFor(
     maxOutputTokens: LIMITS.suggestOutputTokens,
     reasoning: "minimal",
     maxRetries: 1,
-    providerOptions: gatewayOptions(userId, "suggest-outfits"),
   });
 
   return filterOutfitSuggestions(output.outfits, aliases, closet, anchors.map((a) => a.id));

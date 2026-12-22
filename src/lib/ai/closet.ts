@@ -1,4 +1,5 @@
 import type { FilePart } from "ai";
+import { cookies } from "next/headers";
 import { isBlobUrl } from "@/lib/input";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES } from "@/lib/types";
@@ -14,7 +15,12 @@ export type AiItem = {
   sourceUrl: string | null;
   imagePath: string | null;
   favorite: boolean;
+  /** Set when the user has asked for photos not to be sent to the AI. */
+  hidePhoto?: boolean;
 };
+
+/** Set in Settings; photos are shared unless it's "off". */
+export const PHOTOS_COOKIE = "stylistPhotos";
 
 export type Closet = {
   items: AiItem[];
@@ -51,7 +57,8 @@ export async function loadCloset(userId: string): Promise<Closet> {
     (pairings.get(itemAId) ?? pairings.set(itemAId, []).get(itemAId)!).push({ otherId: itemBId, tier });
     (pairings.get(itemBId) ?? pairings.set(itemBId, []).get(itemBId)!).push({ otherId: itemAId, tier });
   }
-  return { items, pairings };
+  const hidePhoto = (await cookies()).get(PHOTOS_COOKIE)?.value === "off";
+  return { items: items.map((item) => ({ ...item, hidePhoto })), pairings };
 }
 
 /**
@@ -137,8 +144,8 @@ const IMAGE_TYPES: Record<string, string> = {
 
 /** An item's photo URL with its media type — only for our own Blob storage, so
  * a model provider is never pointed at an arbitrary address. */
-export function photoUrl(item: Pick<AiItem, "imagePath">): { url: string; mediaType: string } | null {
-  if (!item.imagePath || !isBlobUrl(item.imagePath)) return null;
+export function photoUrl(item: Pick<AiItem, "imagePath" | "hidePhoto">): { url: string; mediaType: string } | null {
+  if (item.hidePhoto || !item.imagePath || !isBlobUrl(item.imagePath)) return null;
   const url = new URL(item.imagePath);
   const ext = url.pathname.split(".").pop()?.toLowerCase() ?? "";
   return { url: url.toString(), mediaType: IMAGE_TYPES[ext] ?? "image/jpeg" };

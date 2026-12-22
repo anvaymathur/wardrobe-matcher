@@ -11,7 +11,7 @@ import { appendMessage, getThread, updateSummary } from "@/lib/chat";
 import { AliasTable, loadCloset } from "@/lib/ai/closet";
 import { consumeAiQuota, friendlyAiError } from "@/lib/ai/guard";
 import { LIMITS } from "@/lib/ai/models";
-import { SEARCH_TOOL, withVerifiedProducts } from "@/lib/ai/products";
+import { requireStylist } from "@/lib/ai/provider";
 import {
   chatMetadataSchema,
   createStylistAgent,
@@ -76,6 +76,7 @@ export async function POST(req: Request) {
   }
 
   try {
+    requireStylist();
     await consumeAiQuota(userId);
   } catch (err) {
     return fail(friendlyAiError(err), 429);
@@ -91,18 +92,13 @@ export async function POST(req: Request) {
     metadataSchema: chatMetadataSchema,
     tools,
   });
-  // Earlier search results aren't resent: they're bulky (billed as input every
-  // turn) and the product cards already record what was recommended.
-  const recent = (history.success ? selectHistory(history.data, thread.summarizedCount) : []).map((m) => ({
-    ...m,
-    parts: m.parts.filter((p) => p.type !== `tool-${SEARCH_TOOL}`),
-  }));
+  const recent = history.success ? selectHistory(history.data, thread.summarizedCount) : [];
 
   const modelMessages = await convertToModelMessages(withTaggedItems([...recent, incoming], closet, aliases), {
     tools,
     ignoreIncompleteToolCalls: true,
   });
-  const agent = createStylistAgent({ userId, closet, aliases, summary: thread.summary, tools });
+  const agent = createStylistAgent({ closet, aliases, summary: thread.summary, tools });
 
   // Summarize after the response has finished streaming, so it never slows the reply.
   let saved!: () => void;
@@ -115,7 +111,6 @@ export async function POST(req: Request) {
       const target = summaryTarget(fresh.messages.length, fresh.summarizedCount);
       if (target === null) return;
       const summary = await summarizeMessages({
-        userId,
         previous: fresh.summary,
         messages: fresh.messages.slice(fresh.summarizedCount, target),
       });
@@ -137,7 +132,7 @@ export async function POST(req: Request) {
         onEnd: async ({ responseMessage }) => {
           try {
             if (responseMessage.parts.length) {
-              await appendMessage(thread.id, position + 1, withVerifiedProducts(responseMessage));
+              await appendMessage(thread.id, position + 1, responseMessage);
             }
           } finally {
             saved();

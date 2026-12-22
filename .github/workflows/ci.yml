@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,12 +14,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # postinstall runs `prisma generate`, so the client is ready for tsc/tests.
-      # `npm install` (not `ci`) tolerates platform-specific optional-dep gaps.
+      # postinstall runs `prisma generate`. `npm install` (not `ci`) tolerates
+      # platform-specific optional dependencies.
       - run: npm install --no-audit --no-fund
-      - name: Type-check
-        run: npx tsc --noEmit
-      - name: Lint
-        run: npm run lint
-      - name: Unit tests
-        run: npm test
+      - run: npm run check
+      - run: npx next build
+        env:
+          DATABASE_URL: file:./dev.db
+      - run: npm run smoke

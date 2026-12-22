@@ -43,7 +43,7 @@ export async function consumeAiQuota(userId: string, now = new Date()): Promise<
       `You've used today's ${LIMITS.dailyRequests} stylist requests. They reset at midnight UTC.`,
     );
   }
-  // A second cap across everyone, so new sign-ups can't drain the free credits.
+  // A second cap across everyone, so new sign-ups can't use up the free tier.
   const { _sum } = await prisma.aiUsage.aggregate({ where: { day }, _sum: { count: true } });
   if ((_sum.count ?? 0) > LIMITS.dailyRequestsAllUsers) {
     throw new UserError("The stylist has reached its limit for today. It's back at midnight UTC.");
@@ -59,9 +59,8 @@ export function friendlyAiError(err: unknown): string {
       ? Number((err as { statusCode?: unknown }).statusCode)
       : undefined;
   console.error("[ai]", err);
-  if (status === 402) return "The stylist is out of free credits for this month — it'll be back when they refresh.";
-  if (status === 429) return "The stylist is busy right now. Give it a few seconds and try again.";
-  if (status === 401 || status === 403) return "The stylist isn't set up yet (AI Gateway isn't enabled for this project).";
+  if (status === 429) return "The stylist has used up its free requests for now. Try again in a few minutes.";
+  if (status === 401 || status === 403) return "The stylist's key isn't working. It needs a new one in Vercel.";
   return "The stylist couldn't answer just now. Please try again.";
 }
 

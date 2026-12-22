@@ -109,6 +109,12 @@ export function StylistChat({
       {messages.length === 0 && (
         <div>
           <p className="max-w-prose text-muted">Ask what to wear, what goes with something you own, or what to buy next. Add items from your closet so the stylist knows which ones you mean.</p>
+          <p className="mt-2 max-w-prose text-sm text-muted">
+            It runs on free AI from Google, who may review messages and photos.{" "}
+            <Link href="/settings" className="font-medium text-accent">
+              Keep photos private
+            </Link>
+          </p>
           <ul className="mt-4 flex flex-col items-start gap-2">
             {STARTERS.map((s) => (
               <li key={s.text}>
@@ -221,7 +227,7 @@ export function StylistChat({
           </button>
         }
       >
-        <p className="mb-4 text-sm text-muted">Up to {MAX_TAGS}. The stylist sees their photos and details.</p>
+        <p className="mb-4 text-sm text-muted">Up to {MAX_TAGS}.</p>
         <ItemPicker items={items} selected={tagIds} onToggle={toggleTag} />
       </Sheet>
     </div>

@@ -1,49 +1,19 @@
-# Rewrite report
+# Work report
 
-Merged into `main` and live since 22 December 2026. There were no database changes, so going back is just a revert.
+Newest first. Each entry says what changed, what I decided and why, and what's left.
 
-## Needs you
+## 22 December 2026, second session
 
-1. **Choose how the stylist runs.** No real AI reply has ever been tested. Vercel AI Gateway, which it uses now, asks for a card on file before its free credit works. Grok has no free allowance: you load credits first. Google's Gemini API has a free tier with no card mentioned, but Google may review what is sent, and web shopping would be off.
-2. **Try one photo upload on the live site.** Uploads need Vercel's storage key, which isn't on this computer.
-3. **Your local `dev.db` is behind** and `npm run dev` will fail on some pages until you run `npx prisma db push`. I left it alone because it has your items in it; copy the file first.
+### Needs your attention
 
-## Decisions I made for you
+1. **Turn the stylist on.** Make a free key at [aistudio.google.com](https://aistudio.google.com) (no card) and add it in Vercel → Settings → Environment Variables as `GOOGLE_GENERATIVE_AI_API_KEY`, then redeploy. Optional backup: a [console.groq.com](https://console.groq.com) key as `GROQ_API_KEY`. Until then it says it isn't set up. **No real AI reply has been tested yet**, because there's no key on this computer.
+2. **Tell the other people who use the app** that the stylist sends their messages, item details and photos to Google, who may review them. The app now says so too, and photos can be turned off in Settings.
 
-- **OpenCode Go is not used for the stylist.** I was wrong before: Go does have its own API, and I had only tested the pay-as-you-go one. But its terms limit it to your own internal use and "typical coding agent traffic", and this app serves other people. That risks your account, so I ruled it out. `OPENCODE_API_KEY` in `.env.local` is unused; you can delete it.
-- **Added a daily cap of 200 stylist requests across everyone**, on top of 40 each, so new sign-ups can't use up the free credit.
-- **Shuffle is still off, and still works.** I switched it on to check it, then back off.
-- **Closet cards no longer have Edit and Delete under each one.** They're on the item's page, and on a swipe if you set that in Settings.
+### Decisions
 
-## Bugs fixed
-
-- "Today" came from the server's clock, so it could be a day ahead on a US evening.
-- Editing an outfit erased its notes.
-- Replacing a photo deleted the old one before the save had worked.
-- Match strength labels were backwards: the best match said "Okay match".
-- Changes that failed to save still looked saved. They now undo themselves and say why.
-- Every closet filter tap waited on the server.
-- Impossible dates like 31 February were accepted.
-
-## What changed
-
-- **Look:** new denim and copper theme in dark and light, real icons instead of emoji, larger tap targets.
-- **Closet:** search and filters are instant. Collections moved into the title.
-- **Adding items:** photo first, one-tap types, "Add and start another", and you can now remove a photo.
-- **Item page:** shows when it was last planned and is next planned, and which outfits use it.
-- **Outfits:** "Wear it on…" puts an outfit on a day. Names are optional.
-- **Week:** same swiping. Clear has Undo, notes can stand alone, and "Save outfit" keeps you on the page.
-- **Planning a day:** "Don't repeat this week" is a visible checkbox instead of a hidden long-press.
-- **Photos** are resized for the screen, so pages load less data. This uses Vercel's free monthly allowance; if it runs out, originals load instead.
-- **Code:** about 500 fewer lines in `src`. `npm run check` runs every check at once; `npm run demo` runs the app with sample clothes.
-
-## Checked, and not checked
-
-- Checked: types, lint, 70 tests, a production build, and the main screens in a browser at phone size with sample data, plus a few in light mode and at desktop size.
-- Not checked: a real phone, Google sign-in, photo upload, real AI replies, and the live database.
-
-## Worth doing next
-
-- Bulk photo import, so filling a closet is quicker.
-- Weather on the week page.
-- Delete photos left behind when an upload works but the save doesn't.
+| Situation | Decision | Why |
+| --- | --- | --- |
+| Shopping search ran through Vercel's paid search. Google's own search isn't in Gemini's free tier. | The stylist picks what to look for, and the app builds searches on Google Shopping, eBay and Poshmark. | Free, never runs out, and the AI can't make up a product or a link. The trade-off: you see shop results, not hand-picked products. |
+| Gemini or Groq? Both are free and neither needs a card. | Gemini first, Groq takes over if Gemini fails. | Groq's free plan allows 100 requests a day and 8,000 tokens a minute, which a big closet with photos would hit quickly. It's kinder on privacy, though: Groq says it doesn't train on what you send. |
+| Which Gemini model? | `gemini-3.5-flash-lite` instead of 3.1. | Also free, newer, and Google retires 3.1 in May 2027. |
+| Vercel AI Gateway could still have been a third option. | Removed it completely. | It needs a card, so it was the only way the stylist could ever have cost money. |

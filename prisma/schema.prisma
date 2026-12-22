@@ -26,6 +26,7 @@ model User {
   weekBlocks  PlannedWeekBlock[]
   aiUsage     AiUsage[]
   chatThreads ChatThread[]
+  widgetLink  WidgetLink?
 }
 
 model Item {
@@ -39,6 +40,7 @@ model Item {
   notes     String?
   favorite  Boolean  @default(false)
   noRepeat  Boolean  @default(false) // deprecated/unused — superseded by PlannedWeekBlock
+  away      String? // "WASH" | "STORAGE" while it can't be worn; null means ready
   createdAt DateTime @default(now())
 
   // Nullable so the migration is clean on existing rows; the app always sets it.
@@ -201,4 +203,15 @@ model ChatMessage {
   createdAt DateTime   @default(now())
 
   @@index([threadId, position])
+}
+
+// A private address that lets a phone widget or calendar show planned outfits
+// without signing in. Only a hash is kept, so the address can't be read back.
+model WidgetLink {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @unique
 }

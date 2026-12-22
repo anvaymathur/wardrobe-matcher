@@ -1,5 +1,4 @@
 import {
-  gateway,
   generateText,
   isStepCount,
   tool,
@@ -13,8 +12,9 @@ import { z } from "zod";
 import type { ItemSummary } from "@/lib/types";
 import { AliasTable, closetIndex, describeItem, photoUrl, type Closet } from "./closet";
 import { STYLIST_POLICY } from "./guard";
-import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
-import { SEARCH_TOOL, type ProductCard } from "./products";
+import { LIMITS } from "./models";
+import { stylistModel } from "./provider";
+import { shopSearch } from "./shopping";
 
 // ── Message shape ─────────────────────────────────────────────────────────────
 
@@ -76,41 +76,27 @@ export function createStylistTools(closet: Closet, aliases: AliasTable) {
       }),
     }),
 
-    // Web search, run by the AI Gateway ($5 per 1,000 searches). Kept small:
-    // few results and short page extracts, since everything returned is billed
-    // as input tokens on the next step.
-    [SEARCH_TOOL]: gateway.tools.perplexitySearch({ maxResults: 5, maxTokensPerPage: 512, maxTokens: 3000 }),
-
-    showProducts: tool({
+    findInShops: tool({
       description:
-        "Show shopping options as product cards with links. Only use products and exact URLs that appeared in web search results in this reply.",
+        "Give the user shopping searches as cards that open real shops. Use it whenever they want to buy, shop for or find something new.",
       inputSchema: z.object({
-        products: z
+        searches: z
           .array(
             z.object({
-              title: z.string().describe("Product name as listed"),
-              url: z.string().describe("Exact product page URL from the search results"),
-              price: z.string().optional().describe("Price as shown in the result, e.g. \"$49.90\""),
-              reason: z.string().describe("Why it suits the user and their items, one short sentence"),
+              title: z.string().describe("What to look for, e.g. \"Olive zip hoodie\""),
+              query: z.string().describe("Shop search words: who it's for, color, material, item type. No price."),
+              maxPrice: z.number().optional().describe("Budget in dollars, only if the user gave one"),
+              reason: z.string().describe("Why it suits them and which of their items it goes with, one short sentence"),
             }),
           )
-          .describe("2–4 options"),
+          .describe("1-3 different ideas"),
       }),
-      execute: async ({ products }) => ({
-        // Links are checked against the search results before being shown or saved.
-        products: products.slice(0, 4).map(
-          (p): ProductCard => ({
-            title: p.title.trim().slice(0, 120),
-            url: p.url.trim(),
-            store: "",
-            price: p.price?.trim().slice(0, 30) || null,
-            reason: p.reason.trim().slice(0, 160),
-          }),
-        ),
+      execute: async ({ searches }) => ({
+        searches: searches.slice(0, 3).flatMap((s) => shopSearch(s) ?? []),
       }),
       toModelOutput: ({ output }) => ({
         type: "text",
-        value: `Showing ${output.products.length} product card(s) to the user.`,
+        value: `Showing ${output.searches.length} shopping search card(s) with links to the user.`,
       }),
     }),
   };
@@ -195,11 +181,9 @@ const CHAT_TASK = `How to help in this chat:
 - Tagged items are what the user is asking about.
 - Keep replies short and practical. Use a short list for options.
 
-Shopping (only when the user asks to buy, shop for, or find something online):
-- Search with ${SEARCH_TOOL}, at most ${LIMITS.maxSearchesPerTurn} searches. Make queries specific: item type, color, style, and their budget (e.g. "men's olive hoodie under $60").
-- Then call showProducts with 2–4 real options from the results: exact URLs from the results, price only if the result shows it, and a reason tied to their items.
-- Never invent products, prices, stores or links. If the results don't have good options, say so.
-- Don't search the web for anything that isn't shopping for clothing, shoes or accessories.`;
+Shopping (only when the user asks to buy, shop for, or find something new):
+- Call findInShops with 1-3 specific ideas chosen to go with their closet. The app turns each one into links to real shops.
+- You can't see what shops sell. Never state a product, price, stock level or web address; say what to look for and why it works.`;
 
 export function stylistInstructions(closet: Closet, aliases: AliasTable, summary: string | null) {
   // Stable text first (policy, task, closet) so providers can reuse cached prompt prefixes.
@@ -214,14 +198,12 @@ export function stylistInstructions(closet: Closet, aliases: AliasTable, summary
 }
 
 export function createStylistAgent({
-  userId,
   closet,
   aliases,
   summary,
   tools,
-  model = STYLIST_MODEL,
+  model = stylistModel(),
 }: {
-  userId: string;
   closet: Closet;
   aliases: AliasTable;
   summary: string | null;
@@ -233,17 +215,9 @@ export function createStylistAgent({
     instructions: stylistInstructions(closet, aliases, summary),
     tools,
     stopWhen: isStepCount(LIMITS.maxToolSteps),
-    // Cap web searches per reply: once used up, the search tool is switched off.
-    prepareStep: ({ steps }) => {
-      const searches = steps.flatMap((s) => s.toolCalls).filter((c) => c.toolName === SEARCH_TOOL).length;
-      return searches >= LIMITS.maxSearchesPerTurn
-        ? { activeTools: ["getItemDetails", "showItems", "showProducts"] }
-        : {};
-    },
     maxOutputTokens: LIMITS.chatOutputTokens,
     reasoning: "minimal",
     maxRetries: 1,
-    providerOptions: gatewayOptions(userId, "chat"),
   });
 }
 
@@ -251,12 +225,10 @@ export function createStylistAgent({
 
 /** Fold messages that slid out of the window into the running summary. */
 export async function summarizeMessages({
-  userId,
   previous,
   messages,
-  model = STYLIST_MODEL,
+  model = stylistModel(),
 }: {
-  userId: string;
   previous: string | null;
   messages: StylistUIMessage[];
   model?: LanguageModel;
@@ -274,7 +246,6 @@ export async function summarizeMessages({
     maxOutputTokens: 250,
     reasoning: "minimal",
     maxRetries: 1,
-    providerOptions: gatewayOptions(userId, "chat-summary"),
   });
   return text.trim().slice(0, 1500);
 }

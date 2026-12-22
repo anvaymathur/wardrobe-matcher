@@ -1,0 +1,73 @@
+/**
+ * Open every page of the production build with sample data: `npm run smoke`
+ * (after `next build`). Catches pages that compile but break when opened.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { COOKIE, prepareDemo } from "./demo-data.mjs";
+
+const PORT = 3200;
+const BASE = `http://localhost:${PORT}`;
+
+// [path, text that must be on the page]
+const PAGES = [
+  ["/", "Blue Oxford shirt"],
+  ["/items/new", "Add a photo"],
+  ["/items/oxford", "Goes with"],
+  ["/items/oxford/edit", "Save changes"],
+  ["/outfits", "Office Friday"],
+  ["/outfits/new", "Save outfit"],
+  ["/outfits/o1", "Roll the sleeves"],
+  ["/outfits/o1/edit", "Save"],
+  ["/collections/new", "New collection"],
+  ["/collections/c1/edit", "Japan trip"],
+  ["/week", "This week"],
+  [`/week/${new Date().toISOString().slice(0, 10)}`, "Save plan"],
+  ["/assistant", "What goes with this?"],
+  ["/assistant/new", "New chat"],
+  ["/assistant/t1", "Raw denim"],
+  ["/settings", "Sign out"],
+];
+
+const { env, token } = await prepareDemo("prisma/preview-smoke.db");
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "localhost", "--port", String(PORT)], { env });
+let log = "";
+server.stdout.on("data", (d) => (log += d));
+server.stderr.on("data", (d) => (log += d));
+
+const failures = [];
+const expect = (ok, message) => ok || failures.push(message);
+const get = (path, init) => fetch(BASE + path, { redirect: "manual", ...init });
+const signedIn = { headers: { cookie: `${COOKIE}=${token}` } };
+
+try {
+  for (let i = 0; ; i++) {
+    if (await get("/signin").then((r) => r.ok, () => false)) break;
+    if (i === 60) throw new Error("the server didn't start");
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await Promise.all(
+    PAGES.map(async ([path, text]) => {
+      const res = await get(path, signedIn);
+      const html = await res.text();
+      expect(res.status === 200, `${path} returned ${res.status}`);
+      expect(html.includes(text), `${path} doesn't show "${text}"`);
+      const out = await get(path);
+      expect(out.headers.get("location")?.includes("/signin"), `${path} is open to signed-out visitors`);
+    }),
+  );
+  expect((await get("/api/chat", { method: "POST", body: "{}" })).status === 401, "/api/chat is open to signed-out visitors");
+  // Streamed pages always start with a 200, so look at what it says.
+  expect((await (await get("/items/nope", signedIn)).text()).includes("Nothing here"), "a missing item doesn't say so");
+} catch (err) {
+  failures.push(err.message);
+} finally {
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"]);
+  else server.kill();
+}
+
+if (failures.length) {
+  console.error(`FAIL  smoke\n${failures.join("\n")}\n\nServer log:\n${log.slice(-3000)}`);
+  process.exit(1);
+}
+console.log(`PASS  smoke (${PAGES.length} pages, signed in and signed out)`);
+process.exit(0);

@@ -5,7 +5,7 @@ import { AliasTable, closetIndex, describeItem, imagePart, loadCloset, type AiIt
 import { consumeAiQuota, friendlyAiError } from "@/lib/ai/guard";
 import { UserError } from "@/lib/result";
 import { LIMITS } from "@/lib/ai/models";
-import { USER_A, USER_B } from "./setup";
+import { cookieStore, USER_A, USER_B } from "./setup";
 
 const item = (over: Partial<AiItem> = {}): AiItem => ({
   id: "id-1",
@@ -69,6 +69,17 @@ describe("closet prompt context", () => {
   });
 });
 
+describe("photo privacy", () => {
+  it("sends no photos once they're turned off in Settings", async () => {
+    await prisma.item.create({
+      data: { name: "Tee", category: "TOP", subtype: "tee", userId: USER_A, imagePath: "https://x.public.blob.vercel-storage.com/a.jpg" },
+    });
+    expect(imagePart((await loadCloset(USER_A)).items[0])).not.toBeNull();
+    cookieStore.set("stylistPhotos", "off");
+    expect(imagePart((await loadCloset(USER_A)).items[0])).toBeNull();
+  });
+});
+
 describe("AI quota", () => {
   it("allows the daily limit, blocks the next request, and resets the next day", async () => {
     const day = new Date("2026-09-14T10:00:00Z");
@@ -78,9 +89,9 @@ describe("AI quota", () => {
     await expect(consumeAiQuota(USER_A, new Date("2026-09-15T00:01:00Z"))).resolves.toBeUndefined();
   });
 
-  it("turns gateway failures into friendly messages", () => {
-    expect(friendlyAiError(Object.assign(new Error("x"), { statusCode: 402 }))).toMatch(/credits/);
-    expect(friendlyAiError(Object.assign(new Error("x"), { statusCode: 429 }))).toMatch(/busy/);
+  it("turns provider failures into friendly messages", () => {
+    expect(friendlyAiError(Object.assign(new Error("x"), { statusCode: 401 }))).toMatch(/key/);
+    expect(friendlyAiError(Object.assign(new Error("x"), { statusCode: 429 }))).toMatch(/free requests/);
     expect(friendlyAiError(new UserError("custom"))).toBe("custom");
   });
 });

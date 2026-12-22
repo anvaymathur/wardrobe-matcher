@@ -1,6 +1,7 @@
 "use server";
 
 import { consumeAiQuota, runAi } from "@/lib/ai/guard";
+import { requireStylist } from "@/lib/ai/provider";
 import { suggestMatchesFor, type MatchSuggestion } from "@/lib/ai/suggestMatches";
 import { suggestOutfitsFor, type OutfitSuggestion } from "@/lib/ai/suggestOutfits";
 import { createThread, deleteThread } from "@/lib/chat";
@@ -16,6 +17,7 @@ export async function suggestMatches(itemId: string): Promise<ActionResult<Match
     const userId = await requireUserId();
     const id = cleanText(itemId, 100);
     if (!id) throw new UserError("That item couldn't be found.");
+    requireStylist();
     await consumeAiQuota(userId);
     return suggestMatchesFor(userId, id);
   });
@@ -31,6 +33,7 @@ export async function suggestOutfits(input: {
     const anchorItemIds = Array.isArray(input?.anchorItemIds)
       ? input.anchorItemIds.filter((id): id is string => typeof id === "string").slice(0, 4)
       : [];
+    requireStylist();
     await consumeAiQuota(userId);
     return suggestOutfitsFor(userId, { brief: cleanText(input?.brief, 200), anchorItemIds });
   });

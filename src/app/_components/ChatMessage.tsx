@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { SEARCH_TOOL, searchResultUrls, verifyProducts, type ProductCard } from "@/lib/ai/products";
+import type { ShopSearch } from "@/lib/ai/shopping";
 import type { StylistUIMessage } from "@/lib/ai/stylistChat";
 import type { ItemSummary } from "@/lib/types";
 import { ChatText } from "./ChatText";
 import { ItemPhoto, ItemThumb } from "./ItemPhoto";
 import { LinkIcon, StylistIcon } from "./ui/icons";
+import { button } from "./ui/styles";
 
 export function Working({ label }: { label: string }) {
   return (
@@ -32,30 +33,23 @@ export function UserMessage({ message, byId }: { message: StylistUIMessage; byId
   );
 }
 
-/** The reply, part by part. Links and products only count if they came from a
- * web search in this same message. */
+/** The reply, part by part. Web addresses in its text are never made clickable:
+ * the only links are ones the app built itself. */
 export function AssistantMessage({ message }: { message: StylistUIMessage }) {
-  const found = searchResultUrls(message.parts);
-  const allowedLinks = new Set(found.keys());
   return (
     <div className="flex flex-col gap-3">
       {message.parts.map((part, i) => {
         switch (part.type) {
           case "text":
-            return part.text ? <ChatText key={i} text={part.text} allowedLinks={allowedLinks} /> : null;
+            return part.text ? <ChatText key={i} text={part.text} /> : null;
           case "tool-showItems":
             if (part.state === "output-error") return null;
             return part.state === "output-available" ? <Items key={i} {...part.output} /> : <Working key={i} label="Getting those out" />;
           case "tool-getItemDetails":
             return part.state === "output-available" || part.state === "output-error" ? null : <Working key={i} label="Looking through your closet" />;
-          case "tool-showProducts":
+          case "tool-findInShops":
             if (part.state === "output-error") return null;
-            return part.state === "output-available" ? <Products key={i} products={verifyProducts(part.output.products, found)} /> : <Working key={i} label="Picking the best options" />;
-          case `tool-${SEARCH_TOOL}`: {
-            const failed = part.state === "output-error" || (part.state === "output-available" && typeof part.output === "object" && part.output !== null && "error" in part.output);
-            if (failed) return <p key={i} className="text-muted">Web search isn&apos;t available right now.</p>;
-            return part.state === "output-available" ? null : <Working key={i} label="Searching shops" />;
-          }
+            return part.state === "output-available" ? <Shopping key={i} searches={part.output.searches} /> : <Working key={i} label="Working out what to look for" />;
           default:
             return null;
         }
@@ -83,23 +77,21 @@ function Items({ items, caption }: { items: ItemSummary[]; caption: string | nul
   );
 }
 
-function Products({ products }: { products: ProductCard[] }) {
-  if (products.length === 0) return <p className="text-muted">None of those had a product link I could check.</p>;
+function Shopping({ searches }: { searches: ShopSearch[] }) {
   return (
     <ul className="flex flex-col gap-2">
-      {products.map((p) => (
-        <li key={p.url}>
-          <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5 hover:border-accent">
-            <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 font-medium leading-snug">{p.title}</span>
-              {p.reason && <span className="mt-1 block text-sm leading-snug text-muted">{p.reason}</span>}
-              <span className="mt-1.5 block text-sm">
-                {p.price && <span className="font-semibold">{p.price} </span>}
-                <span className="font-medium text-accent">{p.store}</span>
-              </span>
-            </span>
-            <LinkIcon className="size-4.5 text-muted" />
-          </a>
+      {searches.map((s) => (
+        <li key={s.title} className="rounded-2xl border border-line bg-surface p-3.5">
+          <p className="font-medium leading-snug">{s.title}</p>
+          {s.reason && <p className="mt-1 text-sm leading-snug text-muted">{s.reason}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {s.links.map((link, i) => (
+              <a key={link.shop} href={link.url} target="_blank" rel="noopener noreferrer" className={button(i === 0 ? "primary" : "soft", "sm")}>
+                {link.shop}
+                {i === 0 && <LinkIcon className="size-4" />}
+              </a>
+            ))}
+          </div>
         </li>
       ))}
     </ul>

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { UserError } from "@/lib/result";
 import { AliasTable, closetIndex, describeItem, imagePart, loadCloset, type AiItem } from "./closet";
 import { STYLIST_POLICY } from "./guard";
-import { LIMITS, STYLIST_MODEL, gatewayOptions } from "./models";
+import { LIMITS } from "./models";
+import { stylistModel } from "./provider";
 
 export type MatchSuggestion = { itemId: string; strength: number; reason: string };
 
@@ -52,7 +53,7 @@ export function filterMatchSuggestions(
 export async function suggestMatchesFor(
   userId: string,
   itemId: string,
-  model: LanguageModel = STYLIST_MODEL,
+  model: LanguageModel = stylistModel(),
 ): Promise<MatchSuggestion[]> {
   const closet = await loadCloset(userId);
   const anchor = closet.items.find((i) => i.id === itemId);
@@ -79,7 +80,6 @@ export async function suggestMatchesFor(
     maxOutputTokens: LIMITS.suggestOutputTokens,
     reasoning: "minimal",
     maxRetries: 1,
-    providerOptions: gatewayOptions(userId, "suggest-matches"),
   });
 
   return filterMatchSuggestions(output.suggestions, aliases, candidates);

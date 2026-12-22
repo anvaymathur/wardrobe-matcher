@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DeleteButton } from "@/app/_components/DeleteButton";
-import { SwipeSettingsForm, ThemeToggle } from "@/app/_components/SettingsControls";
+import { StylistPhotosToggle, SwipeSettingsForm, ThemeToggle } from "@/app/_components/SettingsControls";
 import { ChevronRightIcon, PlusIcon } from "@/app/_components/ui/icons";
 import { Page, SectionTitle } from "@/app/_components/ui/Page";
 import { button, panel } from "@/app/_components/ui/styles";
@@ -64,9 +64,10 @@ export default async function SettingsPage() {
           </ul>
         </Section>
 
-        <Section title="Stylist" note="Suggestions and chat messages each count as one. The count resets at midnight UTC.">
+        <Section title="Stylist" note="The stylist runs on free AI from Google, with Groq as a backup. Google may keep and review what it's sent, including photos, so leave out anything private.">
+          <StylistPhotosToggle initial={jar.get("stylistPhotos")?.value !== "off"} />
           <div className={row}>
-            <span>Used today</span>
+            <span>Requests used today</span>
             <span className="tabular-nums text-muted">
               {used} of {LIMITS.dailyRequests}
             </span>
