@@ -1,11 +1,12 @@
 import { execSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
 import { createClient } from "@libsql/client";
 import { encode } from "next-auth/jwt";
 import sharp from "sharp";
 
 export const COOKIE = "authjs.session-token";
+export const WIDGET_TOKEN = "demo-widget-token-demo-widget-00";
 
 const SHAPES = {
   TOP: "M130 90 60 130l26 62 34-14v150h160V178l34 14 26-62-70-40a50 40 0 0 1-140 0Z",
@@ -96,6 +97,8 @@ export async function prepareDemo(file) {
     { type: "tool-showItems", toolCallId: "x", state: "output-available", input: { items: ["i5", "i6"] }, output: { caption: "Try these", items: shown } },
     { type: "text", text: "Both work, for different days:\n- **Raw denim** keeps it casual. Leave the shirt untucked.\n- **Stone chinos** are cleaner for the office." },
   ]);
+  const tokenHash = createHash("sha256").update(WIDGET_TOKEN).digest("hex");
+  await add("WidgetLink", { id: "w1", tokenHash, userId: "demo" });
   db.close();
 
   const token = await encode({

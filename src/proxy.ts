@@ -3,9 +3,10 @@ import authConfig from "@/auth.config";
 
 const { auth } = NextAuth(authConfig);
 
-// Everything needs a session except signing in and the Blob route, which checks
-// the session itself (its upload-completed webhook arrives without a cookie).
-const PUBLIC = ["/signin", "/api/auth", "/api/blob"];
+// Everything needs a session except signing in and two routes that check for
+// themselves: Blob (its upload-completed webhook arrives without a cookie) and
+// widgets (the private token in the address is the key).
+const PUBLIC = ["/signin", "/api/auth", "/api/blob", "/api/widget"];
 
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;

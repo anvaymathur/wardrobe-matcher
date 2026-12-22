@@ -44,6 +44,13 @@ export default async function SettingsPage() {
           <SwipeSettingsForm initial={readSwipeSettings(jar)} />
         </Section>
 
+        <Section title="On your phone">
+          <Link href="/settings/widget" className={row}>
+            <span>Home screen widget and calendar</span>
+            <ChevronRightIcon className="size-4 text-muted" />
+          </Link>
+        </Section>
+
         <Section title="Collections" note="Deleting a collection keeps its items in your closet.">
           <ul className="divide-y divide-line">
             {collections.map((c) => (

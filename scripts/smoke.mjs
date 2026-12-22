@@ -3,7 +3,7 @@
  * (after `next build`). Catches pages that compile but break when opened.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { COOKIE, prepareDemo } from "./demo-data.mjs";
+import { COOKIE, prepareDemo, WIDGET_TOKEN } from "./demo-data.mjs";
 
 const PORT = 3200;
 const BASE = `http://localhost:${PORT}`;
@@ -26,6 +26,7 @@ const PAGES = [
   ["/assistant/new", "New chat"],
   ["/assistant/t1", "Raw denim"],
   ["/settings", "Sign out"],
+  ["/settings/widget", "Make a new link"],
 ];
 
 const { env, token } = await prepareDemo("prisma/preview-smoke.db");
@@ -56,6 +57,12 @@ try {
     }),
   );
   expect((await get("/api/chat", { method: "POST", body: "{}" })).status === 401, "/api/chat is open to signed-out visitors");
+  expect((await get(`/api/widget/${"x".repeat(32)}`)).status === 404, "a made-up widget link works");
+  const widget = await get(`/api/widget/${WIDGET_TOKEN}?size=small`);
+  expect(widget.ok && widget.headers.get("content-type") === "image/png", `the widget picture returned ${widget.status}`);
+  if (widget.ok) await widget.arrayBuffer();
+  const calendar = await get(`/api/widget/${WIDGET_TOKEN}/outfits.ics`);
+  expect((await calendar.text()).includes("Blue Oxford shirt"), "the calendar feed is missing today's outfit");
   // Streamed pages always start with a 200, so look at what it says.
   expect((await (await get("/items/nope", signedIn)).text()).includes("Nothing here"), "a missing item doesn't say so");
 } catch (err) {
