@@ -82,7 +82,7 @@ export function WeekDay({
       </Link>
 
       {plan && (
-        <div className="flex border-t border-line p-1">
+        <div className="flex flex-wrap border-t border-line p-1">
           {!isPast && (
             <button type="button" onClick={onSwap} aria-label={`Swap ${label}`} className={action}>
               <SwapIcon className="size-4.5" /> Swap

@@ -69,9 +69,16 @@ describe("photos", () => {
     expect(blob.del).not.toHaveBeenCalled();
   });
 
-  it("leaves the old file alone when the edit is rejected", async () => {
+  it("clears up the new file, never the old one, when saving fails", async () => {
     const { id } = await seed({ imagePath: OLD_URL });
     expect((await updateItem(id, { ...tee, name: "", imageUrl: BLOB_URL })).ok).toBe(false);
+    expect(blob.del.mock.calls).toEqual([[BLOB_URL]]);
+
+    blob.del.mockClear();
+    // An address already in use is somebody's photo, so it stays.
+    expect((await createItem({ ...tee, name: "", imageUrl: OLD_URL })).ok).toBe(false);
+    setCurrentUser(null);
+    await createItem({ ...tee, imageUrl: BLOB_URL });
     expect(blob.del).not.toHaveBeenCalled();
   });
 });

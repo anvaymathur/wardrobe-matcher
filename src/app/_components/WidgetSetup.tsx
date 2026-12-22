@@ -112,7 +112,10 @@ function Instructions({ token, kind, onKind }: { token: string; kind: Kind; onKi
         {kind === "calendar" && (
           <Steps>
             <li>
-              On iPhone or Mac, <Outside href={calendar.replace(/^https?:/, "webcal:")}>subscribe in one tap</Outside>. Your outfits also show in the Calendar widget.
+              On iPhone or Mac, {/* Opens the Calendar app, so it shouldn't open a tab. */}
+              <a href={calendar.replace(/^https?:/, "webcal:")} className="font-medium text-accent underline underline-offset-2">
+                subscribe in one tap
+              </a>. Your outfits also show in the Calendar widget.
             </li>
             <li>
               For Google Calendar, open it on a computer, choose Other calendars, then From URL, and paste this.

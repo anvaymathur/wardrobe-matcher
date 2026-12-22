@@ -52,7 +52,6 @@ Everything here is live, and there's nothing to pay for.
 
 - Reminders, like "plan tomorrow" at 8pm. The calendar feed covers some of this.
 - Working fully offline.
-- Cleaning up photos left behind when an upload works but the save doesn't.
 - Test shop links against more shops, and suggest a screenshot when one refuses.
 
 ## 22 December 2026, first session

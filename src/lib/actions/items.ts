@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { getCurrentUserId } from "@/lib/currentUser";
 import { cleanText, isBlobUrl, ownedItemIds, requireText } from "@/lib/input";
 import { readProductLink } from "@/lib/links";
 import { prisma } from "@/lib/prisma";
@@ -46,8 +47,17 @@ function readItem(input: ItemInput) {
   };
 }
 
+/** The photo is uploaded before the item is saved. If saving then fails, the
+ * photo belongs to nothing, so clear it up; trying again uploads it afresh. */
+async function orDiscardPhoto<T>(input: ItemInput, result: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  const saved = await result;
+  const photo = cleanText(input?.imageUrl, 2000);
+  if (!saved.ok && isBlobUrl(photo) && (await getCurrentUserId())) await deleteUnusedImage(photo);
+  return saved;
+}
+
 export async function createItem(input: ItemInput): Promise<ActionResult<{ id: string }>> {
-  return change("Couldn't add the item", async (userId) => {
+  const result = change("Couldn't add the item", async (userId) => {
     const { fields, imageUrl } = readItem(input);
 
     // Adding an item while looking at a collection puts it in that collection.
@@ -66,10 +76,11 @@ export async function createItem(input: ItemInput): Promise<ActionResult<{ id: s
       select: { id: true },
     });
   });
+  return orDiscardPhoto(input, result);
 }
 
 export async function updateItem(id: string, input: ItemInput): Promise<ActionResult<{ id: string }>> {
-  return change("Couldn't save the changes", async (userId) => {
+  const result = change("Couldn't save the changes", async (userId) => {
     const { fields, imageUrl } = readItem(input);
     const existing = await prisma.item.findFirst({ where: { id: String(id), userId }, select: { id: true, imagePath: true } });
     if (!existing) throw new UserError("That item no longer exists");
@@ -79,6 +90,7 @@ export async function updateItem(id: string, input: ItemInput): Promise<ActionRe
     if (imagePath !== existing.imagePath) await deleteUnusedImage(existing.imagePath);
     return { id: existing.id };
   });
+  return orDiscardPhoto(input, result);
 }
 
 export async function deleteItem(id: string): Promise<ActionResult> {
