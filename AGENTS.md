@@ -9,6 +9,6 @@ Ask first only when something would:
 
 Good to know:
 
-- Pushing to `main` deploys to production, and the build runs `scripts/migrate-turso.mjs` against the live database. New tables or columns in the Prisma schema need a matching statement there.
+- You can commit, merge and push to `main` yourself, no need to ask. Run `npm run check` first: pushing deploys to production, and the build runs `scripts/migrate-turso.mjs` against the live database. New tables or columns in the Prisma schema need a matching statement there.
 - This Next.js version differs from older ones. Its docs are in `node_modules/next/dist/docs/` when you need them.
 - `npm run check` runs types, lint and tests together. `npm run demo` runs the app with sample data and no Google sign-in.
