@@ -1,17 +1,16 @@
 # Rewrite report
 
-22 December 2026. Everything is on the local `rewrite` branch. **Nothing has been pushed**, so the live site is unchanged.
+Merged into `main` and live since 22 December 2026. There were no database changes, so going back is just a revert.
 
 ## Needs you
 
-1. **Put it live.** Merging into `main` and pushing deploys it. There are no database changes, so going back is just a revert.
-2. **Turn on AI Gateway for the stylist** (Vercel → AI Gateway). Stay on the free monthly credit: buying credits ends the free allowance. No real AI reply has ever been tested, so check that `google/gemini-3.1-flash-lite` and the web search are covered. Until then the stylist shows a clear "isn't set up" message.
-3. **Try one photo upload on the live site.** Uploads need Vercel's storage key, which isn't on this computer.
-4. **Your local `dev.db` is behind** and `npm run dev` will fail on some pages until you run `npx prisma db push`. I left it alone because it has your items in it; copy the file first.
+1. **Choose how the stylist runs.** No real AI reply has ever been tested. Vercel AI Gateway, which it uses now, asks for a card on file before its free credit works. Grok has no free allowance: you load credits first. Google's Gemini API has a free tier with no card mentioned, but Google may review what is sent, and web shopping would be off.
+2. **Try one photo upload on the live site.** Uploads need Vercel's storage key, which isn't on this computer.
+3. **Your local `dev.db` is behind** and `npm run dev` will fail on some pages until you run `npx prisma db push`. I left it alone because it has your items in it; copy the file first.
 
 ## Decisions I made for you
 
-- **OpenCode Go is not used for the stylist.** I was wrong before: Go does have its own API, and I had only tested the pay-as-you-go one. But its terms limit it to your own internal use and "typical coding agent traffic", and this app serves other people. That risks your account, so the stylist stays on AI Gateway. `OPENCODE_API_KEY` in `.env.local` is unused; you can delete it.
+- **OpenCode Go is not used for the stylist.** I was wrong before: Go does have its own API, and I had only tested the pay-as-you-go one. But its terms limit it to your own internal use and "typical coding agent traffic", and this app serves other people. That risks your account, so I ruled it out. `OPENCODE_API_KEY` in `.env.local` is unused; you can delete it.
 - **Added a daily cap of 200 stylist requests across everyone**, on top of 40 each, so new sign-ups can't use up the free credit.
 - **Shuffle is still off, and still works.** I switched it on to check it, then back off.
 - **Closet cards no longer have Edit and Delete under each one.** They're on the item's page, and on a swipe if you set that in Settings.
