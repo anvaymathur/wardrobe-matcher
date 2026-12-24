@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { requireUserId } from "@/lib/currentUser";
 import { ITEM_SUMMARY } from "@/lib/items";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +23,8 @@ export async function getOutfits(): Promise<Outfit[]> {
   return rows.map(toOutfit);
 }
 
-export async function getOutfit(id: string): Promise<Outfit | null> {
+/** Read once per request: a page and its title both ask. */
+export const getOutfit = cache(async (id: string): Promise<Outfit | null> => {
   const row = await prisma.outfit.findFirst({ where: { id, userId: await requireUserId() }, select: OUTFIT });
   return row && toOutfit(row);
-}
+});

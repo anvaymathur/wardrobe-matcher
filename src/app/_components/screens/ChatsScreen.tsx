@@ -8,7 +8,7 @@ const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }
 
 export function ChatsScreen({ threads }: { threads: { id: string; title: string; updatedAt: Date }[] }) {
   const start = (
-    <Link href="/assistant/new" className={button("stylist")}>
+    <Link href="/assistant/new" className={button()}>
       <PlusIcon /> New chat
     </Link>
   );
@@ -22,9 +22,9 @@ export function ChatsScreen({ threads }: { threads: { id: string; title: string;
         <ul className="divide-y divide-line border-y border-line">
           {threads.map((t) => (
             <li key={t.id} className="flex items-center">
-              <Link href={`/assistant/${t.id}`} className="min-w-0 flex-1 py-3">
-                <span className="block truncate font-medium">{t.title}</span>
-                <span className="block text-sm text-muted">{date.format(t.updatedAt)}</span>
+              <Link href={`/assistant/${t.id}`} className="min-w-0 flex-1 py-3.5">
+                <span className="block truncate text-lg font-semibold leading-tight">{t.title}</span>
+                <span className="mt-0.5 block text-[0.9375rem] text-muted">{date.format(t.updatedAt)}</span>
               </Link>
               <DeleteButton kind="chat" id={t.id} name="this chat" iconOnly />
             </li>

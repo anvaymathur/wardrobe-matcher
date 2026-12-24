@@ -1,15 +1,49 @@
+import Link from "next/link";
 import type { ItemSummary } from "@/lib/types";
 import { ItemPhoto } from "./ItemPhoto";
 
-/** An outfit in one square: a single item fills it, two sit side by side, three
- * or more make a grid. */
-export function OutfitCollage({ items, sizes, className = "" }: { items: ItemSummary[]; sizes: string; className?: string }) {
-  const shown = items.slice(0, 4);
+/** An outfit laid out the way it's worn: the top above the bottom, with the
+ * jacket beside them and shoes at the foot. */
+export function OutfitCollage({
+  items,
+  sizes,
+  className = "",
+  eager,
+  linked = false,
+}: {
+  items: ItemSummary[];
+  /** How wide the whole picture appears. */
+  sizes: string;
+  className?: string;
+  eager?: boolean;
+  /** Each piece opens its page. */
+  linked?: boolean;
+}) {
+  const body = items.filter((i) => i.category === "TOP" || i.category === "BOTTOM");
+  const beside = items.filter((i) => !body.includes(i));
+  const both = body.length > 0 && beside.length > 0;
+
+  const piece = (item: ItemSummary, alone: boolean) => {
+    const photo = <ItemPhoto item={item} sizes={sizes} eager={eager} className="size-full" />;
+    // Beside the others, shoes sit square at the foot, and a jacket on its own
+    // stops at the hip.
+    const shape = !both || body.includes(item) ? "flex-1" : item.category === "SHOES" ? "mt-auto aspect-square w-full shrink-0" : alone ? "h-3/5" : "flex-1";
+    const box = `block min-h-0 overflow-hidden rounded ${shape}`;
+    return linked ? (
+      <Link key={item.id} href={`/items/${item.id}`} aria-label={item.name} className={box}>
+        {photo}
+      </Link>
+    ) : (
+      <span key={item.id} className={box}>
+        {photo}
+      </span>
+    );
+  };
+
   return (
-    <span className={`grid aspect-square gap-0.5 overflow-hidden bg-line ${shown.length > 1 ? "grid-cols-2" : ""} ${shown.length > 2 ? "grid-rows-2" : ""} ${className}`}>
-      {shown.map((item, i) => (
-        <ItemPhoto key={item.id} item={item} sizes={sizes} className={`size-full ${shown.length === 3 && i === 0 ? "row-span-2" : ""}`} />
-      ))}
+    <span className={`flex aspect-[4/5] gap-1 rounded-md ${className}`}>
+      {body.length > 0 && <span className={`flex min-w-0 flex-col gap-1 ${both ? "flex-[1.3]" : "flex-1"}`}>{body.map((i) => piece(i, false))}</span>}
+      {beside.length > 0 && <span className="flex min-w-0 flex-1 flex-col gap-1">{beside.map((i) => piece(i, both && beside.length === 1))}</span>}
     </span>
   );
 }

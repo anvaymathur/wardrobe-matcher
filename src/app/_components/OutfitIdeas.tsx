@@ -35,7 +35,7 @@ export function OutfitIdeas({ items, selected, weather, onUse }: { items: ItemSu
         }}
       >
         <input value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={200} aria-label="What's the occasion?" placeholder="Rainy office day" className={`${field} min-w-0`} />
-        <button type="submit" disabled={thinking} className={button("stylist")}>
+        <button type="submit" disabled={thinking} className={button("line")}>
           {thinking ? "Thinking…" : ideas ? "Again" : "Suggest"}
         </button>
       </form>
@@ -48,10 +48,10 @@ export function OutfitIdeas({ items, selected, weather, onUse }: { items: ItemSu
               <li key={idea.itemIds.join()}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{idea.name}</p>
-                    <p className="text-sm leading-snug text-muted">{idea.reason}</p>
+                    <p className="text-lg font-semibold leading-tight">{idea.name}</p>
+                    <p className="mt-0.5 leading-snug text-muted">{idea.reason}</p>
                   </div>
-                  <button type="button" disabled={on} onClick={() => onUse(idea)} className={button("soft", "sm")}>
+                  <button type="button" disabled={on} onClick={() => onUse(idea)} className={button("line", "sm")}>
                     {on ? "Picked" : "Use this"}
                   </button>
                 </div>

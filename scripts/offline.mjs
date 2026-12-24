@@ -165,7 +165,8 @@ try {
   // Swap today with tomorrow. (On a Sunday those are in different weeks.)
   if (new Date().getDay() !== 0) {
     const label = (date) => new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(date)).replace(",", "");
-    await tap(`Swap ${label(day(0))}`);
+    await tap(`More for ${label(day(0))}`);
+    await tap("Swap with another day");
     await until("somewhere to swap to", `return [...document.querySelectorAll("button")].some((b) => b.innerText === "Swap with this")`);
     await run(`[...document.querySelectorAll("a[aria-label='Edit ${label(day(1))}']")].find((a) => !a.closest("[inert]")).closest("li").querySelector("button").click()`);
   } else await run(`location.href = "/outfits"`);

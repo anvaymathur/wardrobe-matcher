@@ -7,7 +7,7 @@ import type { LocalItem, Snapshot } from "./snapshot";
 
 // The same answers as the database queries in lib/, from the copy on the phone.
 
-const summary = ({ id, name, imagePath, category, subtype, away }: LocalItem): ItemSummary => ({ id, name, imagePath, category, subtype, away });
+const summary = ({ id, name, imagePath, category, subtype, color, away }: LocalItem): ItemSummary => ({ id, name, imagePath, category, subtype, color, away });
 /** Newest first, like every list in the app. */
 const newest = <T,>(rows: T[]) => [...rows].reverse();
 

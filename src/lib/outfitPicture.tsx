@@ -8,11 +8,9 @@ const SIZES = { small: [510, 510], medium: [1092, 510], large: [1092, 1146] } as
 export type PictureSize = keyof typeof SIZES;
 
 const THEMES = {
-  dark: { bg: "#0f131a", tile: "#222a37", ink: "#edf0f5", muted: "#9ba6b8", accent: "#8fb8ec", stitch: "#e3a565" },
-  light: { bg: "#f5f7fa", tile: "#e9edf3", ink: "#161c28", muted: "#586273", accent: "#2b558c", stitch: "#9a5313" },
+  dark: { bg: "#14172e", tile: "#282d52", ink: "#f3f4fb", muted: "#abb0cc" },
+  light: { bg: "#ffffff", tile: "#eef0f6", ink: "#1b1f47", muted: "#5a5f7e" },
 };
-
-const TINT: Record<string, string> = { TOP: "#1d4a63", BOTTOM: "#363f6b", OUTERWEAR: "#5a4420", SHOES: "#5c2c3a" };
 
 /** Photos are fetched here so that one bad file leaves a named tile instead of
  * breaking the whole picture. Only our own storage is ever contacted. */
@@ -71,12 +69,12 @@ export async function outfitPicture({
     height: shown.length === 3 && i === 0 ? boardHeight : (boardHeight - gap * (rows - 1)) / rows,
   });
   const tiles = shown.map((item, i) => (
-    <div key={item.id} style={{ display: "flex", ...tile(i), borderRadius: 28, overflow: "hidden", background: item.src ? c.tile : TINT[item.category], alignItems: "center", justifyContent: "center" }}>
+    <div key={item.id} style={{ display: "flex", ...tile(i), borderRadius: 14, overflow: "hidden", background: c.tile, alignItems: "center", justifyContent: "center" }}>
       {item.src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.src} alt="" width={tile(i).width} height={tile(i).height} style={{ objectFit: "cover", borderRadius: 28 }} />
+        <img src={item.src} alt="" width={tile(i).width} height={tile(i).height} style={{ objectFit: "cover", borderRadius: 14 }} />
       ) : (
-        <div style={{ display: "flex", padding: 16, fontSize: size === "small" ? 24 : 30, color: "#ffffff", textAlign: "center" }}>{item.name}</div>
+        <div style={{ display: "flex", padding: 16, fontSize: size === "small" ? 24 : 30, color: c.ink, textAlign: "center" }}>{item.name}</div>
       )}
     </div>
   ));
@@ -95,7 +93,7 @@ export async function outfitPicture({
           {name}
         </div>
       ))}
-      {note ? <div style={{ display: "block", marginTop: 8, fontSize: 36, color: c.stitch, lineClamp: 2 }}>{note}</div> : null}
+      {note ? <div style={{ display: "block", marginTop: 8, fontSize: 36, color: c.muted, lineClamp: 2 }}>{note}</div> : null}
     </div>
   );
 
@@ -107,7 +105,7 @@ export async function outfitPicture({
   ) : (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", gap: 14, border: `4px dashed ${c.tile}`, borderRadius: 40 }}>
       {heading}
-      <div style={{ display: "block", padding: "0 32px", fontSize: size === "small" ? 28 : 34, color: note ? c.stitch : c.muted, textAlign: "center", lineClamp: 3 }}>{note ?? "Nothing planned yet"}</div>
+      <div style={{ display: "block", padding: "0 32px", fontSize: size === "small" ? 28 : 34, color: note ? c.ink : c.muted, textAlign: "center", lineClamp: 3 }}>{note ?? "Nothing planned yet"}</div>
     </div>
   );
 

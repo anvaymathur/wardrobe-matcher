@@ -10,7 +10,7 @@ import { button } from "./ui/styles";
 export function Working({ label }: { label: string }) {
   return (
     <p className="flex animate-pulse items-center gap-2 text-muted">
-      <StylistIcon className="size-4.5 text-stitch" /> {label}…
+      <StylistIcon /> {label}…
     </p>
   );
 }
@@ -22,11 +22,11 @@ export function UserMessage({ message, byId }: { message: StylistUIMessage; byId
       {tagged.length > 0 && (
         <div className="flex gap-1.5">
           {tagged.map((item) => (
-            <ItemThumb key={item.id} item={item} size="size-14" />
+            <ItemThumb key={item.id} item={item}  />
           ))}
         </div>
       )}
-      <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-raised px-4 py-2.5 [overflow-wrap:anywhere]">
+      <p className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-raised px-4 py-2.5 [overflow-wrap:anywhere]">
         {message.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
       </p>
     </div>
@@ -67,8 +67,8 @@ function Items({ items, caption }: { items: ItemSummary[]; caption: string | nul
         {items.map((item) => (
           <li key={item.id} className="w-28 shrink-0">
             <Link href={`/items/${item.id}`} className="block">
-              <ItemPhoto item={item} sizes="112px" className="aspect-square rounded-2xl" />
-              <span className="mt-1.5 block truncate text-sm font-medium">{item.name}</span>
+              <ItemPhoto item={item} sizes="112px" className="aspect-[4/5] rounded-md" />
+              <span className="mt-1.5 line-clamp-2 text-[0.9375rem] font-medium leading-tight">{item.name}</span>
             </Link>
           </li>
         ))}
@@ -81,12 +81,12 @@ function Shopping({ searches }: { searches: ShopSearch[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {searches.map((s) => (
-        <li key={s.title} className="rounded-2xl border border-line bg-surface p-3.5">
-          <p className="font-medium leading-snug">{s.title}</p>
-          {s.reason && <p className="mt-1 text-sm leading-snug text-muted">{s.reason}</p>}
+        <li key={s.title} className="rounded-lg bg-raised p-4">
+          <p className="text-lg font-semibold leading-tight">{s.title}</p>
+          {s.reason && <p className="mt-1 leading-snug text-muted">{s.reason}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {s.links.map((link, i) => (
-              <a key={link.shop} href={link.url} target="_blank" rel="noopener noreferrer" className={button(i === 0 ? "primary" : "soft", "sm")}>
+              <a key={link.shop} href={link.url} target="_blank" rel="noopener noreferrer" className={button(i === 0 ? "primary" : "line", "sm")}>
                 {link.shop}
                 {i === 0 && <LinkIcon className="size-4" />}
               </a>

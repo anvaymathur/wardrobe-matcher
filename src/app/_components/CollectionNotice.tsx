@@ -8,7 +8,7 @@ import { button } from "./ui/styles";
 export function CollectionNotice({ name }: { name: string }) {
   const router = useNav();
   return (
-    <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-raised py-1.5 pl-4 pr-1.5">
+    <div className="mb-5 flex items-center justify-between gap-3 rounded-lg bg-raised py-1.5 pl-4 pr-1.5">
       <p className="min-w-0 truncate">
         Only items in <strong className="font-semibold">{name}</strong>
       </p>
@@ -18,7 +18,7 @@ export function CollectionNotice({ name }: { name: string }) {
           setCookie("collection", "all");
           router.refresh();
         }}
-        className={button("quiet", "sm")}
+        className={button("line", "sm")}
       >
         Show all
       </button>

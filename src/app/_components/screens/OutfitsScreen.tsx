@@ -18,15 +18,12 @@ export function OutfitsScreen({ outfits }: { outfits: Outfit[] }) {
           Save combinations you like, then drop them onto any day of the week.
         </Empty>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
-          {outfits.map((outfit) => (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+          {outfits.map((outfit, i) => (
             <li key={outfit.id} className="min-w-0">
-              <Link href={`/outfits/${outfit.id}`} className="block">
-                <OutfitCollage items={outfit.items} sizes="(min-width: 640px) 150px, 25vw" className="rounded-2xl" />
-                <span className="mt-2 block truncate px-0.5 font-medium leading-snug">{outfit.name}</span>
-                <span className="block truncate px-0.5 text-sm text-muted">
-                  {outfit.items.length} {outfit.items.length === 1 ? "piece" : "pieces"}
-                </span>
+              <Link href={`/outfits/${outfit.id}`} className="block rounded-md">
+                <OutfitCollage items={outfit.items} eager={i < 2} sizes="(min-width: 1024px) 110px, 25vw" className="bg-raised p-1.5" />
+                <span className="mt-2 line-clamp-2 text-lg font-semibold leading-tight">{outfit.name}</span>
               </Link>
             </li>
           ))}

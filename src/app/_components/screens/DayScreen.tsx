@@ -1,9 +1,9 @@
 import { DayPlanner } from "@/app/_components/DayPlanner";
-import { Page } from "@/app/_components/ui/Page";
+import { Page, pageTitle } from "@/app/_components/ui/Page";
 import type { Outfit } from "@/lib/outfits";
 import type { DayPlan } from "@/lib/planner";
 import type { ItemSummary } from "@/lib/types";
-import { dayName, longDayName, monthDay, weekStartKey } from "@/lib/weekDates";
+import { dayNumber, longDayName, monthDay, weekStartKey } from "@/lib/weekDates";
 
 export function DayScreen({
   date,
@@ -25,11 +25,18 @@ export function DayScreen({
   const plannedOn: Record<string, string[]> = {};
   for (const day of Object.keys(plans).sort()) {
     if (day === date) continue;
-    for (const item of plans[day].items) (plannedOn[item.id] ??= []).push(dayName(day));
+    for (const item of plans[day].items) (plannedOn[item.id] ??= []).push(day);
   }
 
   return (
-    <Page title={`${longDayName(date)}, ${monthDay(date)}`} back={{ href: `/week?start=${weekStartKey(date)}`, label: "Week" }}>
+    <Page
+      title={
+        <h1 data-day={dayNumber(date)} className={`w-fit rounded-lg bg-day px-3.5 pb-2.5 pt-2 text-ticket-ink ${pageTitle}`}>
+          {longDayName(date)}, {monthDay(date)}
+        </h1>
+      }
+      back={{ href: `/week?start=${weekStartKey(date)}`, label: "Week" }}
+    >
       <DayPlanner
         date={date}
         items={items}

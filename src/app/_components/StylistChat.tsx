@@ -14,7 +14,7 @@ import { useLocal, useOnline } from "./offline/useLocal";
 import { ItemPicker } from "./ItemPicker";
 import { CloseIcon, HangerIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";
-import { button, panel } from "./ui/styles";
+import { button, floating, textLink } from "./ui/styles";
 
 const MAX_TAGS = 4;
 
@@ -112,9 +112,9 @@ export function StylistChat({
       {messages.length === 0 && (
         <div>
           <p className="max-w-prose text-muted">Ask what to wear, what goes with something you own, or what to buy next. Add items from your closet so the stylist knows which ones you mean.</p>
-          <p className="mt-2 max-w-prose text-sm text-muted">
+          <p className="mt-2 max-w-prose text-[0.9375rem] text-muted">
             It runs on free AI from Google, who may review messages and photos.{" "}
-            <Link href="/settings" className="font-medium text-accent">
+            <Link href="/settings" className={textLink}>
               Keep photos private
             </Link>
           </p>
@@ -150,16 +150,16 @@ export function StylistChat({
       )}
 
       {kept ? (
-        <div className={`${panel} flex min-h-14 items-center justify-between gap-3 p-3 pl-4`}>
+        <div className={"flex min-h-16 items-center justify-between gap-3 rounded-lg bg-raised p-3 pl-4"}>
           <p>{online ? "You're back online." : "The stylist needs a connection."}</p>
           {online && (
-            <button type="button" onClick={() => window.location.reload()} className={button("stylist", "sm")}>
+            <button type="button" onClick={() => window.location.reload()} className={button("primary", "sm")}>
               Carry on
             </button>
           )}
         </div>
       ) : full ? (
-        <div className={`${panel} flex items-center justify-between gap-3 p-3 pl-4`}>
+        <div className={"flex items-center justify-between gap-3 rounded-lg bg-raised p-3 pl-4"}>
           <p>This chat is full.</p>
           <Link href="/assistant/new" className={button("primary", "sm")}>
             Start a new one
@@ -171,7 +171,7 @@ export function StylistChat({
             e.preventDefault();
             void send();
           }}
-          className={`${panel} sticky bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-20 p-2 shadow-lg focus-within:border-accent sm:bottom-4`}
+          className={`sticky z-20 p-2 focus-within:border-ink ${floating}`}
         >
           {tagIds.length > 0 && (
             <ul className="flex flex-wrap gap-1.5 pb-1">
@@ -179,8 +179,8 @@ export function StylistChat({
                 const item = byId.get(id)!;
                 return (
                   <li key={id}>
-                    <button type="button" onClick={() => toggleTag(id)} aria-label={`Remove ${item.name}`} className="flex items-center gap-2 rounded-xl bg-raised p-1 pr-2 text-sm font-medium">
-                      <ItemPhoto item={item} tiny sizes="96px" className="size-8 rounded-lg" />
+                    <button type="button" onClick={() => toggleTag(id)} aria-label={`Remove ${item.name}`} className="flex items-center gap-2 rounded-lg bg-raised p-1 pr-2 text-[0.9375rem] font-medium">
+                      <ItemPhoto item={item} tiny sizes="96px" className="size-9 rounded" />
                       <span className="max-w-32 truncate">{item.name}</span>
                       <CloseIcon className="size-3.5 text-muted" />
                     </button>
@@ -202,7 +202,7 @@ export function StylistChat({
             rows={1}
             aria-label="Message the stylist"
             placeholder={online ? "Ask the stylist" : "The stylist needs a connection"}
-            className="field-sizing-content block max-h-40 w-full resize-none bg-transparent px-2 py-2 outline-none placeholder:text-muted/70"
+            className="field-sizing-content block max-h-40 w-full resize-none bg-transparent px-2 py-2 outline-none placeholder:text-muted/75"
           />
           <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={() => setPicking(true)} disabled={items.length === 0} className={button("quiet", "sm")}>
@@ -219,7 +219,7 @@ export function StylistChat({
                   Stop
                 </button>
               ) : (
-                <button type="submit" disabled={busy || !online || !input.trim() || tooLong} className={button("stylist", "sm")}>
+                <button type="submit" disabled={busy || !online || !input.trim() || tooLong} className={button("primary", "sm")}>
                   Send
                 </button>
               )}
@@ -239,7 +239,7 @@ export function StylistChat({
           </button>
         }
       >
-        <p className="mb-4 text-sm text-muted">Up to {MAX_TAGS}.</p>
+        <p className="mb-4 text-muted">Up to {MAX_TAGS}.</p>
         <ItemPicker items={items} selected={tagIds} onToggle={toggleTag} />
       </Sheet>
     </div>

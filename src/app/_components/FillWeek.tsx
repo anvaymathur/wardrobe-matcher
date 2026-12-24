@@ -8,6 +8,7 @@ import { describeWeather, type Forecast } from "@/lib/weather";
 import { longDayName, monthDay } from "@/lib/weekDates";
 import { ItemThumb } from "./ItemPhoto";
 import { useOnline } from "./offline/useLocal";
+import { DayTag } from "./ui/DayTag";
 import { StylistIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";
 import { button, field } from "./ui/styles";
@@ -63,8 +64,8 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
 
   return (
     <>
-      <button type="button" hidden={!online} onClick={() => setOpen(true)} className={`${button("soft")} mt-4 w-full`}>
-        <StylistIcon className="size-4.5 text-stitch" /> Ideas for the {empty.length === 1 ? "empty day" : `${empty.length} empty days`}
+      <button type="button" hidden={!online} onClick={() => setOpen(true)} className={`${button("soft")} mt-5 max-sm:w-full`}>
+        <StylistIcon /> Ideas for the {empty.length === 1 ? "empty day" : `${empty.length} empty days`}
       </button>
       <Sheet
         open={open}
@@ -86,11 +87,11 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
           }}
         >
           <input value={wish} onChange={(e) => setWish(e.target.value)} maxLength={200} aria-label="Anything coming up?" placeholder="Office, dinner on Friday" className={`${field} min-w-0`} />
-          <button type="submit" disabled={thinking} className={button("stylist")}>
+          <button type="submit" disabled={thinking} className={button("line")}>
             {thinking ? "Thinking…" : ideas ? "Again" : "Suggest"}
           </button>
         </form>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-muted">
           {ideas ? `${ideas.length < empty.length && ideas.length > 0 ? `Found outfits for ${ideas.length} of ${empty.length} days. ` : ""}Untick any day you'd rather plan yourself.` : `Say what's coming up, or just ask.${forecast ? " It uses the forecast." : ""} You'll see everything before it's saved.`}
         </p>
         {error && (
@@ -104,14 +105,16 @@ export function FillWeek({ empty, forecast, onSaved }: { empty: string[]; foreca
             <li key={idea.date} className="py-3">
               <label className="flex cursor-pointer items-start justify-between gap-3">
                 <span>
-                  <span className="font-medium">{longDayName(idea.date)}</span> <span className="text-sm text-muted">{monthDay(idea.date)}</span>
-                  <span className="block text-sm leading-snug text-muted">{idea.reason}</span>
+                  <DayTag date={idea.date}>
+                    {longDayName(idea.date)}, {monthDay(idea.date)}
+                  </DayTag>
+                  <span className="mt-1.5 block leading-snug text-muted">{idea.reason}</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={!skipped.includes(idea.date)}
                   onChange={(e) => setSkipped((s) => (e.target.checked ? s.filter((d) => d !== idea.date) : [...s, idea.date]))}
-                  className="mt-0.5 size-5 shrink-0 accent-accent"
+                  className="mt-0.5 size-6 shrink-0"
                 />
               </label>
               <div className={`mt-2 flex gap-2 ${skipped.includes(idea.date) ? "opacity-40" : ""}`}>

@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { requireUserId } from "@/lib/currentUser";
 import { prisma } from "@/lib/prisma";
 import type { ItemSummary } from "@/lib/types";
 
-export const ITEM_SUMMARY = { id: true, name: true, imagePath: true, category: true, subtype: true, away: true } as const;
+export const ITEM_SUMMARY = { id: true, name: true, imagePath: true, category: true, subtype: true, color: true, away: true } as const;
 
 export type ClosetItem = ItemSummary & {
   away: string | null;
@@ -19,7 +20,6 @@ export async function getClosetItems(): Promise<ClosetItem[]> {
     orderBy: { createdAt: "desc" },
     select: {
       ...ITEM_SUMMARY,
-      color: true,
       favorite: true,
       collections: { select: { collectionId: true } },
       _count: { select: { pairingsA: true, pairingsB: true } },
@@ -44,9 +44,8 @@ export async function getItems({ collectionId }: { collectionId?: string | null 
   });
 }
 
-export async function getItem(id: string) {
-  return prisma.item.findFirst({ where: { id, userId: await requireUserId() } });
-}
+/** Read once per request: a page and its title both ask. */
+export const getItem = cache(async (id: string) => prisma.item.findFirst({ where: { id, userId: await requireUserId() } }));
 
 /** Where an item gets used: saved outfits, and the days it's planned on. */
 export async function getItemUsage(id: string) {

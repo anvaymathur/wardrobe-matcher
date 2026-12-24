@@ -56,24 +56,23 @@ export function MatchEditor({
       <MatchSuggestions itemId={itemId} others={others} matched={matched} onAdd={(s) => change(s.itemId, s.strength)} />
       {groups.map((group) => (
         <section key={group.category}>
-          <h3 className="mb-2.5 font-medium text-muted">{group.label}</h3>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <h3 className="mb-2.5 text-lg font-bold">{group.label}</h3>
+          <ul className="grid grid-cols-3 items-start gap-x-2.5 gap-y-5 sm:grid-cols-4 md:grid-cols-5">
             {group.items.map((item) => {
               const tier = matched[item.id];
               const on = tier !== undefined;
               return (
-                <li key={item.id} className={`overflow-hidden rounded-2xl border-2 bg-surface transition-colors ${on ? "border-accent" : "border-line"}`}>
+                <li key={item.id} className="min-w-0">
                   <button type="button" aria-pressed={on} onClick={() => change(item.id, on ? undefined : 1)} className="block w-full text-left">
-                    <span className="relative block">
-                      <ItemPhoto item={item} sizes="(min-width: 640px) 220px, 50vw" className="aspect-square" />
+                    <span className={`relative block rounded-md outline-2 outline-offset-2 transition ${on ? "outline-ink" : "outline-transparent"}`}>
+                      <ItemPhoto item={item} sizes="(min-width: 640px) 150px, 33vw" className="aspect-[4/5] rounded-md" />
                       {on && (
-                        <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-accent text-accent-ink">
-                          <CheckIcon className="size-4" strokeWidth={2.5} />
+                        <span className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-ink text-bg">
+                          <CheckIcon className="size-4" strokeWidth={3} />
                         </span>
                       )}
                     </span>
-                    <span className="block truncate px-3 pt-2 font-medium leading-snug">{item.name}</span>
-                    <span className="block truncate px-3 pb-2 text-sm text-muted">{item.subtype}</span>
+                    <span className="mt-2 line-clamp-2 text-[0.9375rem] font-medium leading-tight">{item.name}</span>
                   </button>
                   {on && <Strength tier={tier} name={item.name} onChange={(t) => change(item.id, t)} />}
                 </li>
@@ -92,12 +91,12 @@ function Strength({ tier, name, onChange }: { tier: number; name: string; onChan
       type="button"
       onClick={() => onChange((tier % MAX_TIER) + 1)}
       aria-label={`${name}: ${tierLabel(tier)}. Tap to change`}
-      className="flex min-h-10 w-full items-center justify-between border-t border-line px-3 text-sm font-medium text-accent"
+      className="mt-1 flex min-h-10 w-full items-center justify-between gap-1 rounded-lg bg-raised px-2 text-sm font-semibold hover:bg-line"
     >
       {tierLabel(tier)}
-      <span aria-hidden className="flex gap-1">
+      <span aria-hidden className="flex gap-0.5">
         {Array.from({ length: MAX_TIER }, (_, i) => (
-          <span key={i} className={`size-2 rounded-full border border-accent ${i <= MAX_TIER - tier ? "bg-accent" : ""}`} />
+          <span key={i} className={`size-1.5 rounded-full ${i <= MAX_TIER - tier ? "bg-ink" : "bg-ink/25"}`} />
         ))}
       </span>
     </button>
@@ -135,7 +134,7 @@ function MatchSuggestions({
       intro={ideas ? undefined : "The stylist can look at the photo and details and suggest a few."}
       error={error}
       action={
-        <button type="button" onClick={ask} disabled={thinking} className={button("stylist", "sm")}>
+        <button type="button" onClick={ask} disabled={thinking} className={button("line", "sm")}>
           {thinking ? "Looking…" : ideas ? "Ask again" : "Suggest matches"}
         </button>
       }
@@ -149,12 +148,12 @@ function MatchSuggestions({
             const added = s.itemId in matched;
             return (
               <li key={s.itemId} className="flex items-center gap-3">
-                <ItemThumb item={other} size="size-14" />
+                <ItemThumb item={other} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{other.name}</p>
+                  <p className="font-semibold leading-tight">{other.name}</p>
                   <p className="text-sm leading-snug text-muted">{s.reason}</p>
                 </div>
-                <button type="button" disabled={added} onClick={() => onAdd(s)} className={button("soft", "sm")}>
+                <button type="button" disabled={added} onClick={() => onAdd(s)} className={button("line", "sm")}>
                   {added ? "Added" : "Add"}
                 </button>
               </li>
@@ -162,7 +161,7 @@ function MatchSuggestions({
           })}
           {open.length > 1 && (
             <li>
-              <button type="button" onClick={() => open.forEach(onAdd)} className={`${button("quiet", "sm")} -ml-3`}>
+              <button type="button" onClick={() => open.forEach(onAdd)} className={`${button("quiet", "sm")} -ml-4`}>
                 Add all {open.length}
               </button>
             </li>

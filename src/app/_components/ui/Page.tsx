@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronLeftIcon } from "./icons";
-import { button, panel } from "./styles";
+import { button } from "./styles";
 
 const WIDTH = { narrow: "max-w-xl", medium: "max-w-3xl", wide: "max-w-6xl" } as const;
 
@@ -22,18 +22,18 @@ export function Page({
   children: ReactNode;
 }) {
   return (
-    <div className={`mx-auto w-full px-4 pb-10 pt-5 sm:px-6 sm:pt-8 ${WIDTH[width]}`}>
+    <div className={`mx-auto w-full px-4 pb-10 pt-4 sm:px-6 sm:pt-8 ${WIDTH[width]}`}>
       {back && (
-        <Link href={back.href} className="-ml-1.5 mb-2 inline-flex min-h-9 items-center gap-0.5 pr-2 text-sm font-medium text-muted hover:text-ink">
-          <ChevronLeftIcon className="size-4.5" />
-          {back.label}
+        <Link href={back.href} className="-ml-1.5 mb-1 inline-flex min-h-11 items-center gap-0.5 pr-3 font-medium text-muted hover:text-ink">
+          <ChevronLeftIcon />
+          <span className="max-w-60 truncate">{back.label}</span>
         </Link>
       )}
       {(title || action) && (
-        <header className="mb-5 flex min-h-11 items-center justify-between gap-4">
+        <header className="mb-6 flex min-h-12 items-center justify-between gap-4">
           <div className="min-w-0">
             {typeof title === "string" ? <PageTitle>{title}</PageTitle> : title}
-            {intro && <p className="mt-1 max-w-prose text-[0.9375rem] text-muted">{intro}</p>}
+            {intro && <p className="mt-1.5 max-w-prose text-muted">{intro}</p>}
           </div>
           {action}
         </header>
@@ -43,15 +43,17 @@ export function Page({
   );
 }
 
+export const pageTitle = "text-[2rem] font-bold leading-[1.05] tracking-[-0.02em]";
+
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-balance font-display text-[1.75rem] font-semibold leading-tight tracking-tight">{children}</h1>;
+  return <h1 className={`text-balance [overflow-wrap:anywhere] ${pageTitle}`}>{children}</h1>;
 }
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="font-display text-lg font-semibold tracking-tight">{children}</h2>
-      {aside && <span className="text-sm text-muted">{aside}</span>}
+      <h2 className="text-xl font-bold tracking-[-0.01em]">{children}</h2>
+      {aside && <span className="text-[0.9375rem] text-muted">{aside}</span>}
     </div>
   );
 }
@@ -59,9 +61,9 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 export function SettingsSection({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section>
-      <SectionTitle>{title}</SectionTitle>
-      <div className={`${panel} px-4 py-2`}>{children}</div>
-      {note && <p className="mt-2 text-sm text-muted">{note}</p>}
+      <h2 className="text-xl font-bold tracking-[-0.01em]">{title}</h2>
+      <div className="mt-1">{children}</div>
+      {note && <p className="mt-1 max-w-prose text-[0.9375rem] leading-snug text-muted">{note}</p>}
     </section>
   );
 }
@@ -69,9 +71,9 @@ export function SettingsSection({ title, note, children }: { title: string; note
 /** Nothing here yet: what this is for, and the way to start. */
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-line px-6 py-12 text-center">
-      <p className="font-display text-lg font-semibold">{title}</p>
-      {children && <p className="mt-1 max-w-sm text-balance text-[0.9375rem] text-muted">{children}</p>}
+    <div className="rounded-lg bg-raised px-5 py-8 sm:px-8 sm:py-10">
+      <p className="text-xl font-bold tracking-[-0.01em]">{title}</p>
+      {children && <p className="mt-1.5 max-w-md text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -85,5 +87,19 @@ export function NothingHere() {
         It may have been deleted, or the link is wrong.
       </Empty>
     </Page>
+  );
+}
+
+/** For the moment before a page has anything to show. */
+export function Skeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="mx-auto w-full max-w-6xl animate-pulse px-4 pt-4 sm:px-6 sm:pt-8">
+      <div className="mb-6 h-10 w-40 rounded-lg bg-raised" />
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="aspect-[4/5] rounded-md bg-raised" />
+        ))}
+      </div>
+    </div>
   );
 }

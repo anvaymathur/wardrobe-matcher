@@ -10,6 +10,7 @@ import { button } from "@/app/_components/ui/styles";
 import { WeatherSetting } from "@/app/_components/Weather";
 import { LIMITS } from "@/lib/ai/models";
 import { readSwipeSettings } from "@/lib/swipe";
+import { readTheme } from "@/lib/theme";
 
 const row = "flex min-h-12 items-center justify-between gap-3";
 
@@ -30,11 +31,11 @@ export function SettingsScreen({
 }) {
   return (
     <Page title="Settings" width="narrow">
-      <div className="flex flex-col gap-8">
-        <Section title="Look">
+      <div className="flex flex-col divide-y divide-line [&>*]:py-6 [&>:first-child]:pt-0">
+        <Section title="Look" note="Auto follows your phone.">
           <div className={row}>
             <span>Theme</span>
-            <ThemeToggle initial={jar.get("theme")?.value === "light" ? "light" : "dark"} />
+            <ThemeToggle initial={readTheme(jar.get("theme")?.value)} />
           </div>
         </Section>
 
@@ -59,14 +60,14 @@ export function SettingsScreen({
               <li key={c.id} className="flex items-center">
                 <Link href={`/collections/${c.id}/edit`} className="flex min-h-12 min-w-0 flex-1 items-center gap-2">
                   <span className="truncate font-medium">{c.name}</span>
-                  <span className="text-sm text-muted">{c.itemCount}</span>
+                  <span className="tabular-nums text-muted">{c.itemCount}</span>
                   <ChevronRightIcon className="size-4 text-muted" />
                 </Link>
                 <DeleteButton kind="collection" id={c.id} name={c.name} iconOnly />
               </li>
             ))}
             <li className="py-1">
-              <Link href="/collections/new" className={`${button("quiet", "sm")} -ml-3`}>
+              <Link href="/collections/new" className={`${button("quiet", "sm")} -ml-4`}>
                 <PlusIcon className="size-4.5" /> New collection
               </Link>
             </li>

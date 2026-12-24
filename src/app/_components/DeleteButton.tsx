@@ -26,7 +26,7 @@ export function DeleteButton({ kind, id, name, then, iconOnly = false }: { kind:
 
   return (
     <>
-      <button type="button" onClick={() => setAsking(true)} aria-label={iconOnly ? `Delete ${name}` : undefined} className={iconOnly ? "grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-danger/10 hover:text-danger" : button("danger", "sm")}>
+      <button type="button" onClick={() => setAsking(true)} aria-label={iconOnly ? `Delete ${name}` : undefined} className={iconOnly ? "grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-danger/10 hover:text-danger" : button("danger", "sm")}>
         <TrashIcon className="size-4.5" />
         {!iconOnly && "Delete"}
       </button>

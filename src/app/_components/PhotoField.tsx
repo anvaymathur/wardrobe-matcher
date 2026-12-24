@@ -67,8 +67,8 @@ export function PhotoField({ current, preview: given, onChange }: { current: str
           setDragging(false);
           void use(e.dataTransfer.files[0]);
         }}
-        className={`relative mx-auto grid aspect-square w-full max-w-64 place-items-center overflow-hidden rounded-3xl transition ${
-          preview ? "" : `border-2 border-dashed ${dragging ? "border-accent bg-raised" : "border-line"}`
+        className={`relative mx-auto grid aspect-square w-full max-w-64 place-items-center overflow-hidden rounded-lg transition ${
+          preview ? "" : `border-2 border-dashed bg-raised ${dragging ? "border-ink" : "border-muted/50"}`
         }`}
       >
         {preview ? (
@@ -78,7 +78,7 @@ export function PhotoField({ current, preview: given, onChange }: { current: str
         ) : (
           <span className="flex flex-col items-center gap-1 px-4 text-muted">
             <CameraIcon className="mb-1 size-8" />
-            <span className="font-medium text-ink">{reading ? "Reading photo…" : "Add a photo"}</span>
+            <span className="text-lg font-semibold text-ink">{reading ? "Reading photo…" : "Add a photo"}</span>
             <span className="text-sm max-sm:hidden">or paste or drop one here</span>
           </span>
         )}

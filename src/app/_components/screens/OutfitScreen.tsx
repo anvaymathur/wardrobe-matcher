@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { DeleteButton } from "@/app/_components/DeleteButton";
-import { ItemPhoto } from "@/app/_components/ItemPhoto";
+import { OutfitCollage } from "@/app/_components/OutfitCollage";
 import { PlanOutfitButton } from "@/app/_components/PlanOutfitButton";
 import { ShareOutfit } from "@/app/_components/ShareOutfit";
-import { EditIcon } from "@/app/_components/ui/icons";
+import { ChevronRightIcon, EditIcon } from "@/app/_components/ui/icons";
 import { Page, PageTitle } from "@/app/_components/ui/Page";
 import { button } from "@/app/_components/ui/styles";
 import type { Outfit } from "@/lib/outfits";
@@ -16,27 +16,36 @@ export function OutfitScreen({ outfit, plans, today }: { outfit: Outfit; /** Wha
 
   return (
     <Page back={{ href: "/outfits", label: "Outfits" }}>
-      <PageTitle>{outfit.name}</PageTitle>
-      {outfit.notes && <p className="mt-2 max-w-prose whitespace-pre-line text-muted">{outfit.notes}</p>}
-      <div className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2">
-        <PlanOutfitButton outfitId={outfit.id} today={today} planned={planned} />
-        <Link href={`/outfits/${outfit.id}/edit`} className={button("quiet", "sm")}>
-          <EditIcon className="size-4.5" /> Edit
-        </Link>
-        <ShareOutfit id={outfit.id} name={outfit.name} />
-        <DeleteButton kind="outfit" id={outfit.id} name={outfit.name} then="/outfits" />
-      </div>
-      <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4">
-        {outfit.items.map((item, i) => (
-          <li key={item.id} className="min-w-0">
-            <Link href={`/items/${item.id}`} className="block">
-              <ItemPhoto item={item} eager={i < 2} sizes="(min-width: 768px) 360px, 50vw" className="aspect-square rounded-2xl" />
-              <span className="mt-2 block truncate px-0.5 font-medium leading-snug">{item.name}</span>
-              <span className="block truncate px-0.5 text-sm text-muted">{item.subtype}</span>
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,1.1fr)_1fr] sm:gap-10">
+        <OutfitCollage items={outfit.items} eager linked sizes="(min-width: 640px) 230px, 60vw" className="rounded-lg bg-raised p-2" />
+        <div className="min-w-0">
+          <PageTitle>{outfit.name}</PageTitle>
+          {outfit.notes && <p className="mt-2 max-w-prose whitespace-pre-line text-muted">{outfit.notes}</p>}
+          <div className="mt-5">
+            <PlanOutfitButton outfitId={outfit.id} today={today} planned={planned} />
+          </div>
+          <ul className="mt-6 divide-y divide-line border-y border-line">
+            {outfit.items.map((item) => (
+              <li key={item.id}>
+                <Link href={`/items/${item.id}`} className="flex min-h-13 items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-tight">{item.name}</span>
+                    <span className="block text-[0.9375rem] leading-tight text-muted">{item.subtype}</span>
+                  </span>
+                  <ChevronRightIcon className="size-4.5 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="-ml-4 mt-3 flex flex-wrap">
+            <Link href={`/outfits/${outfit.id}/edit`} className={button("quiet", "sm")}>
+              <EditIcon className="size-4.5" /> Edit
             </Link>
-          </li>
-        ))}
-      </ul>
+            <ShareOutfit id={outfit.id} name={outfit.name} />
+            <DeleteButton kind="outfit" id={outfit.id} name={outfit.name} then="/outfits" />
+          </div>
+        </div>
+      </div>
     </Page>
   );
 }

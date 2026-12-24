@@ -4,9 +4,11 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { clearPlan, loadWeekPlans, savePlan, savePlanAsOutfit, setAway, swapPlans } from "@/lib/offline/saves";
 import type { DayPlan } from "@/lib/planner";
-import { addDays, dayName, monthDay, weekDays, weekLabel, weekStartKey, weekTitle } from "@/lib/weekDates";
-import { ChevronLeftIcon, ChevronRightIcon } from "./ui/icons";
-import { button } from "./ui/styles";
+import { addDays, dayName, longDayName, monthDay, weekDays, weekLabel, weekStartKey, weekTitle } from "@/lib/weekDates";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, OutfitIcon, SwapIcon, WashIcon } from "./ui/icons";
+import { pageTitle } from "./ui/Page";
+import { Sheet } from "./ui/Sheet";
+import { button, floating, iconButton } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
 import { FillWeek } from "./FillWeek";
@@ -32,6 +34,7 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
   const thisWeek = weekStartKey(today);
   const [week, setWeek] = useState(initialStart);
   const [plans, setPlans] = useState(initialPlans);
+  const [more, setMore] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
   const loaded = useRef(new Set([addDays(initialStart, -7), initialStart, addDays(initialStart, 7)]));
   const { forecast } = useForecast();
@@ -137,40 +140,42 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
     });
   };
 
-  const neighbour = "flex min-h-11 min-w-0 flex-1 items-center gap-0.5 text-sm text-muted hover:text-ink";
+  const act = (task: (date: string) => void) => () => {
+    if (more) task(more);
+    setMore(null);
+  };
+  const action = "flex min-h-13 w-full items-center gap-3 rounded-lg px-2 text-left text-lg font-medium hover:bg-raised";
+  const planMore = more ? plans[more] : undefined;
 
   return (
     <>
-      <header className="flex min-h-11 items-center justify-between gap-3">
-        <h1 aria-live="polite" className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight">
-          {weekTitle(week, thisWeek)}
-        </h1>
-        {week !== thisWeek && (
-          <button type="button" onClick={backToThisWeek} className={button("soft", "sm")}>
-            Back to this week
+      <header className="mb-3 flex items-center sm:mb-5 justify-between gap-3">
+        <div>
+          <h1 aria-live="polite" className={pageTitle}>
+            {weekTitle(week, thisWeek)}
+          </h1>
+          <p className="mt-1 text-muted">{weekLabel(week)}</p>
+        </div>
+        <nav aria-label="Weeks" className="-mr-2 flex items-center">
+          {week !== thisWeek && (
+            <button type="button" onClick={backToThisWeek} className={`${button("soft", "sm")} mr-1`}>
+              Today
+            </button>
+          )}
+          <button type="button" onClick={() => go(-1)} aria-label={`Previous week, ${weekLabel(addDays(week, -7))}`} className={iconButton}>
+            <ChevronLeftIcon className="size-6" />
           </button>
-        )}
+          <button type="button" onClick={() => go(1)} aria-label={`Next week, ${weekLabel(addDays(week, 7))}`} className={iconButton}>
+            <ChevronRightIcon className="size-6" />
+          </button>
+        </nav>
       </header>
-
-      {/* Naming the weeks on either side shows that the page carries on sideways,
-          and gives a mouse something to click. */}
-      <nav aria-label="Weeks" className="mb-2 flex items-center gap-3">
-        <button type="button" onClick={() => go(-1)} aria-label={`Previous week, ${weekLabel(addDays(week, -7))}`} className={`${neighbour} -ml-1`}>
-          <ChevronLeftIcon className="size-4" />
-          <span className="truncate">{weekLabel(addDays(week, -7))}</span>
-        </button>
-        <span className="shrink-0 text-sm font-semibold">{weekLabel(week)}</span>
-        <button type="button" onClick={() => go(1)} aria-label={`Next week, ${weekLabel(addDays(week, 7))}`} className={`${neighbour} -mr-1 justify-end`}>
-          <span className="truncate">{weekLabel(addDays(week, 7))}</span>
-          <ChevronRightIcon className="size-4" />
-        </button>
-      </nav>
 
       {swapFrom && (
         // Floats, so the days don't jump as it appears.
-        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-line bg-surface py-2 pl-4 pr-2 shadow-lg sm:bottom-6">
-          <p className="text-sm leading-snug">
-            Swap <strong className="font-semibold">{dayName(swapFrom)}</strong> with which day? You can swipe to other weeks too.
+        <div role="status" className={`fixed inset-x-4 z-30 mx-auto flex max-w-md items-center justify-between gap-3 py-2 pl-4 pr-2 ${floating}`}>
+          <p className="leading-snug">
+            Tap the day to swap {longDayName(swapFrom)} with. Other weeks work too.
           </p>
           <button type="button" onClick={() => setSwapFrom(null)} className={button("quiet", "sm")}>
             Cancel
@@ -179,11 +184,11 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
       )}
 
       {/* The gutter lets neighbouring weeks slide past the page edge on phones. */}
-      <div className="-mx-4 touch-pan-y overflow-hidden sm:mx-0" {...handlers}>
+      <div className="-mx-4 touch-pan-y overflow-hidden sm:-mx-1" {...handlers}>
         <div ref={track} className="flex" style={{ transform: "translate3d(-100%, 0, 0)", willChange: "transform" }}>
           {[addDays(week, -7), week, addDays(week, 7)].map((start) => (
-            <div key={start} inert={start !== week} className="w-full shrink-0 px-4 sm:px-px">
-              <ul className="grid gap-3 sm:grid-cols-2">
+            <div key={start} inert={start !== week} className="w-full shrink-0 px-4 sm:px-1">
+              <ul className="grid gap-2 py-1 lg:grid-cols-7 lg:gap-3">
                 {weekDays(start).map((date) => (
                   <WeekDay
                     key={date}
@@ -194,9 +199,7 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
                     forecast={forecast}
                     swap={!swapFrom ? "off" : swapFrom === date ? "source" : "target"}
                     onSwap={() => swap(date)}
-                    onClear={() => clear(date)}
-                    onSaveOutfit={() => saveOutfit(date)}
-                    onWash={() => wash(date)}
+                    onMore={() => setMore(date)}
                   />
                 ))}
               </ul>
@@ -207,6 +210,37 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
       {empty.length > 0 && !swapFrom && (
         <FillWeek key={week} empty={empty} forecast={forecast} onSaved={(days) => setPlans((p) => ({ ...p, ...days }))} />
       )}
+
+      <Sheet open={more !== null} onClose={() => setMore(null)} title={more && `${longDayName(more)}, ${monthDay(more)}`}>
+        <ul className="-mx-2">
+          {more && more >= today && (
+            <li>
+              <button type="button" onClick={act(swap)} className={action}>
+                <SwapIcon /> Swap with another day
+              </button>
+            </li>
+          )}
+          {more && more <= today && planMore?.items.some((i) => !i.away) && (
+            <li>
+              <button type="button" onClick={act(wash)} className={action}>
+                <WashIcon /> Put these in the wash
+              </button>
+            </li>
+          )}
+          {planMore && planMore.items.length > 0 && (
+            <li>
+              <button type="button" onClick={act(saveOutfit)} className={action}>
+                <OutfitIcon /> Save as an outfit
+              </button>
+            </li>
+          )}
+          <li>
+            <button type="button" onClick={act(clear)} className={action}>
+              <CloseIcon /> Clear this day
+            </button>
+          </li>
+        </ul>
+      </Sheet>
     </>
   );
 }

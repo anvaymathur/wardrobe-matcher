@@ -40,7 +40,7 @@ export function OfflineSetting() {
             <span>
               {count(items, "item")} and {count(photos, "photo")} ready to use offline
             </span>
-            {fetchedAt > 0 && <span className="text-sm text-muted">Up to date as of {time.format(fetchedAt)}</span>}
+            {fetchedAt > 0 && <span className="text-[0.9375rem] text-muted">Up to date as of {time.format(fetchedAt)}</span>}
           </>
         )}
       </div>

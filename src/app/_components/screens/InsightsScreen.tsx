@@ -9,13 +9,13 @@ import { monthDay } from "@/lib/weekDates";
 
 function WornGrid({ worn, caption }: { worn: WornItem[]; caption: (w: WornItem) => string }) {
   return (
-    <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6 sm:gap-x-3">
+    <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-6 sm:gap-x-3">
       {worn.map((w) => (
         <li key={w.item.id} className="min-w-0">
           <Link href={`/items/${w.item.id}`} className="block">
-            <ItemPhoto item={w.item} sizes="(min-width: 640px) 120px, 33vw" className="aspect-square rounded-2xl" />
-            <span className="mt-1.5 block truncate text-sm font-medium">{w.item.name}</span>
-            <span className="block truncate text-sm text-muted">{caption(w)}</span>
+            <ItemPhoto item={w.item} sizes="(min-width: 640px) 120px, 33vw" className="aspect-[4/5] rounded-md" />
+            <span className="mt-1.5 line-clamp-2 text-[0.9375rem] font-semibold leading-tight">{w.item.name}</span>
+            <span className="block text-[0.9375rem] text-muted">{caption(w)}</span>
           </Link>
         </li>
       ))}
@@ -35,9 +35,9 @@ export function InsightsScreen({ items, wears, today }: { items: ClosetItem[]; w
           Plan what you wear for a week or two, and this will show your favorites and what you forget about.
         </Empty>
       ) : (
-        <div className="flex flex-col gap-9">
-          <p className="max-w-prose text-lg">
-            You&apos;ve worn <strong className="font-semibold">{wornShare}%</strong> of your closet over {daysPlanned} planned {daysPlanned === 1 ? "day" : "days"}.
+        <div className="flex flex-col gap-10">
+          <p className="max-w-prose text-xl leading-snug">
+            You&apos;ve worn <strong className="font-bold">{wornShare}%</strong> of your closet over {daysPlanned} planned {daysPlanned === 1 ? "day" : "days"}.
           </p>
           <section>
             <SectionTitle>Worn the most</SectionTitle>
@@ -52,13 +52,13 @@ export function InsightsScreen({ items, wears, today }: { items: ClosetItem[]; w
         </div>
       )}
       {items.length > 0 && (
-        <section className="mt-9">
+        <section className="mt-10">
           <SectionTitle aside={`${items.length} items`}>In your closet</SectionTitle>
           <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2">
             {groups.map((g) => (
               <div key={g.category} className="contents">
                 <dt>{g.label}</dt>
-                <dd aria-hidden className="h-2 rounded-full bg-accent" style={{ width: `${(g.items.length / biggest) * 100}%` }} />
+                <dd aria-hidden className="h-3 rounded-sm bg-ink" style={{ width: `${(g.items.length / biggest) * 100}%` }} />
                 <dd className="tabular-nums text-muted">{g.items.length}</dd>
               </div>
             ))}

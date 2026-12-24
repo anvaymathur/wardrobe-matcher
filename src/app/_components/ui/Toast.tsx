@@ -27,7 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const action = "shrink-0 rounded-lg px-2 py-1 font-semibold underline underline-offset-4";
+  const action = "shrink-0 min-h-10 inline-flex items-center rounded-lg px-2 font-semibold underline underline-offset-4";
   return (
     <ToastContext value={show}>
       {children}
@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-60 flex justify-center sm:bottom-6"
       >
         {toast && (
-          <div className="pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl bg-ink py-2.5 pl-4 pr-2.5 text-[0.9375rem] text-bg shadow-xl">
+          <div className="pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-bg shadow-[0_6px_24px_rgb(12_14_34/0.3)]">
             <span className="py-1 pr-1">{toast.message}</span>
             {toast.link && (
               <Link href={toast.link.href} onClick={() => setToast(null)} className={action}>

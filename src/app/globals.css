@@ -1,54 +1,68 @@
 @import "tailwindcss";
 
-/* `dark:` follows <html data-theme>, which the server sets from a cookie. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
-/* Denim and copper thread. `accent` marks what you've chosen or matched;
-   `stitch` is kept for the stylist and notes; dashed lines mark empty slots. */
+/* Navy ink on white paper, or pale ink on navy wool. There is no accent color:
+   color comes from the clothes, and from the day tickets below. */
 :root {
-  --bg: #f5f7fa;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --raised: #e9edf3;
-  --line: #d6dce6;
-  --ink: #161c28;
-  --muted: #586273;
-  --accent: #2b558c;
-  --accent-ink: #ffffff;
-  --stitch: #9a5313;
-  --stitch-ink: #ffffff;
+  --raised: #eef0f6;
+  --tile: #eef0f6; /* behind a drawing of an item */
+  --line: #d3d7e5;
+  --ink: #1b1f47;
+  --muted: #5a5f7e;
   --danger: #b3261e;
   color-scheme: light;
 }
 
+/* <html data-theme> is "light", "dark" or "auto", set by the server from a cookie. */
 :root[data-theme="dark"] {
-  --bg: #0f131a;
-  --surface: #171c26;
-  --raised: #222a37;
-  --line: #2d3646;
-  --ink: #edf0f5;
-  --muted: #9ba6b8;
-  --accent: #8fb8ec;
-  --accent-ink: #0d1a2c;
-  --stitch: #e3a565;
-  --stitch-ink: #24160a;
-  --danger: #f2938a;
+  --bg: #14172e;
+  --surface: #1d2140;
+  --raised: #282d52;
+  --tile: #bfc4db;
+  --line: #3b4169;
+  --ink: #f3f4fb;
+  --muted: #abb0cc;
+  --danger: #ffa299;
   color-scheme: dark;
 }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #14172e;
+    --surface: #1d2140;
+    --raised: #282d52;
+  --tile: #bfc4db;
+    --line: #3b4169;
+    --ink: #f3f4fb;
+    --muted: #abb0cc;
+    --danger: #ffa299;
+    color-scheme: dark;
+  }
+}
+
+/* Dry cleaners tag clothes with paper tickets, one color per weekday. So does
+   this app: `data-day` (0 is Sunday) colors everything about that day. On <html>
+   it's today. Paper is paper, so tickets look the same in both themes. */
+[data-day="0"] { --day: #e3cfa8; }
+[data-day="1"] { --day: #f7d64c; }
+[data-day="2"] { --day: #f6a6c1; }
+[data-day="3"] { --day: #93d3a2; }
+[data-day="4"] { --day: #f8a964; }
+[data-day="5"] { --day: #93c5f2; }
+[data-day="6"] { --day: #c5b2f0; }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
+  --color-tile: var(--tile);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-stitch: var(--stitch);
-  --color-stitch-ink: var(--stitch-ink);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-geist-sans), sans-serif;
+  --color-day: var(--day);
+  --color-ticket-ink: #1b1f47;
+  --font-sans: var(--font-familjen), system-ui, sans-serif;
   /* Height of the phone tab bar, for anything that has to sit above it. */
   --spacing-tabbar: calc(3.75rem + env(safe-area-inset-bottom));
 }
@@ -69,8 +83,11 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--ink);
   }
   /* iOS zooms the page when a field smaller than 16px gets focus. */
   @media (max-width: 640px) {
@@ -97,12 +114,30 @@
   }
 }
 
+/* A ticket with a tear-off stub: a notch top and bottom where the two meet.
+   `--stub` is the width of the stub, on the right. */
+@utility ticket {
+  --notch: 0.5rem;
+  background: var(--day);
+  color: var(--color-ticket-ink);
+  border-radius: 0.625rem;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) 0 100% / 100% 51% no-repeat;
+}
+
+/* A page drawn from the phone's copy while the server's is on its way. Links
+   work; anything that would be lost in the swap waits. */
+.preview :is(button, input, select, textarea, label) {
+  pointer-events: none;
+}
+
 /* Sheets slide up on phones and fade in on larger screens. */
 dialog.sheet[open] {
-  animation: sheet-in 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: sheet-in 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 dialog.sheet::backdrop {
-  background: rgb(8 11 16 / 0.55);
+  background: rgb(12 14 34 / 0.55);
 }
 @keyframes sheet-in {
   from {

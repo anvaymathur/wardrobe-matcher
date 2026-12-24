@@ -50,6 +50,8 @@ const formatter = (options: Intl.DateTimeFormatOptions) => {
 export const dayName = formatter({ weekday: "short" });
 export const longDayName = formatter({ weekday: "long" });
 export const monthDay = formatter({ month: "short", day: "numeric" });
+/** 0 for Sunday to 6 for Saturday: the `data-day` that gives a day its color. */
+export const dayNumber = (key: string) => keyToDate(key).getUTCDay();
 /** "Dec 14 – 20", or "Dec 28 – Jan 3" across months. */
 export function weekLabel(startKey: string): string {
   const end = addDays(startKey, 6);

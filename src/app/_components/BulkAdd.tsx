@@ -7,7 +7,7 @@ import { describePhotos } from "@/lib/actions/stylist";
 import { resizeImage, smallPhoto } from "@/lib/resizeImage";
 import { CATEGORIES, categoryLabel } from "@/lib/types";
 import { CameraIcon, CloseIcon, StylistIcon } from "./ui/icons";
-import { button, field, panel } from "./ui/styles";
+import { button, field, floating, iconButton } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 
 const MAX = 30;
@@ -105,15 +105,15 @@ export function BulkAdd() {
   const readyCount = drafts.filter(ready).length;
   return (
     <div className="flex flex-col gap-5">
-      <button type="button" onClick={() => input.current?.click()} disabled={busy !== null || drafts.length >= MAX} className={`flex flex-col items-center gap-1 rounded-3xl border-2 border-dashed border-line px-4 text-muted ${drafts.length ? "py-5" : "py-14"}`}>
+      <button type="button" onClick={() => input.current?.click()} disabled={busy !== null || drafts.length >= MAX} className={`flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-muted/50 bg-raised px-4 text-muted ${drafts.length ? "py-5" : "py-14"}`}>
         <CameraIcon className="size-8" />
-        <span className="font-medium text-ink">{drafts.length ? "Choose more photos" : "Choose photos"}</span>
-        <span className="text-sm">One item per photo, up to {MAX}</span>
+        <span className="text-lg font-semibold text-ink">{drafts.length ? "Choose more photos" : "Choose photos"}</span>
+        <span>One item per photo, up to {MAX}</span>
       </button>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void choose(e.target.files)} />
 
       {drafts.length > readyCount && online && (
-        <button type="button" onClick={() => void fillIn()} disabled={busy !== null} className={button("stylist")}>
+        <button type="button" onClick={() => void fillIn()} disabled={busy !== null} className={button("line")}>
           <StylistIcon /> Have the stylist fill these in
         </button>
       )}
@@ -123,16 +123,16 @@ export function BulkAdd() {
         </p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y divide-line">
         {drafts.map((d, i) => (
-          <li key={d.key} className={`${panel} flex gap-3 p-3`}>
+          <li key={d.key} className={"flex gap-3 py-4"}>
             {/* A local preview: nothing for next/image to resize. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={d.preview} alt={d.name || `Photo ${i + 1}`} className="size-24 shrink-0 rounded-xl object-cover" />
+            <img src={d.preview} alt={d.name || `Photo ${i + 1}`} className="aspect-[4/5] w-20 shrink-0 self-start rounded-md object-cover" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex gap-1">
                 <input value={d.name} onChange={(e) => update(d.key, { name: e.target.value, error: undefined })} maxLength={120} placeholder="Name" aria-label={`Name of photo ${i + 1}`} className={`${field} min-w-0 !py-2`} />
-                <button type="button" onClick={() => drop(d.key)} disabled={busy !== null} aria-label={`Remove photo ${i + 1}`} className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised">
+                <button type="button" onClick={() => drop(d.key)} disabled={busy !== null} aria-label={`Remove photo ${i + 1}`} className={iconButton}>
                   <CloseIcon className="size-4" />
                 </button>
               </div>
@@ -147,15 +147,15 @@ export function BulkAdd() {
                 </select>
                 <input value={d.subtype} onChange={(e) => update(d.key, { subtype: e.target.value })} maxLength={60} placeholder="Type" aria-label={`Type of photo ${i + 1}`} className={`${field} min-w-0 !py-2`} />
               </div>
-              {d.error && <p className="text-sm font-medium text-danger">{d.error}</p>}
+              {d.error && <p className="font-medium text-danger">{d.error}</p>}
             </div>
           </li>
         ))}
       </ul>
 
       {(drafts.length > 0 || busy) && (
-        <div className="sticky bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-20 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-2 pl-4 shadow-lg sm:bottom-4">
-          <p aria-live="polite" className="text-sm text-muted">
+        <div className={`sticky z-20 flex items-center justify-between gap-3 p-2 pl-4 ${floating}`}>
+          <p aria-live="polite" className="leading-snug text-muted">
             {busy ?? (readyCount === drafts.length ? "All ready to save" : `${drafts.length - readyCount} still need a name, category and type`)}
           </p>
           <button type="button" onClick={() => void saveAll()} disabled={busy !== null || readyCount === 0} className={button()}>

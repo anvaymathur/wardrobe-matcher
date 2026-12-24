@@ -8,7 +8,7 @@ import { categoryLabel as catLabel, type ItemSummary as Item } from "@/lib/types
 import { ItemPhoto } from "./ItemPhoto";
 import { Swipeable } from "./Swipeable";
 import { Empty } from "./ui/Page";
-import { button, chip, panel } from "./ui/styles";
+import { button, chip } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
 
@@ -142,8 +142,8 @@ export function Shuffler({ items, pairings }: { items: Item[]; pairings: Pairing
             const item = current[cat] ? itemById.get(current[cat]!) : null;
             const isLocked = locked.has(cat);
             return (
-              <div key={cat} className={`${panel} flex items-center gap-3 p-2`}>
-                {item ? <ItemPhoto item={item} sizes="96px" className="size-24 rounded-xl" /> : <span className="size-24 rounded-xl border-2 border-dashed border-line" />}
+              <div key={cat} className={"flex items-center gap-3 rounded-lg bg-raised p-2"}>
+                {item ? <ItemPhoto item={item} sizes="96px" className="size-24 rounded-md" /> : <span className="size-24 rounded-md border-2 border-dashed border-line" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-muted">{catLabel(cat)}</p>
                   <p className="truncate font-medium">{item?.name ?? "Nothing picked"}</p>

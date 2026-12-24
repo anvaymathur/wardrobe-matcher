@@ -24,7 +24,8 @@ export const HangerIcon = icon(<path d="M9.5 7a2.5 2.5 0 1 1 3.6 2.24c-.7.35-1.1
 export const CalendarIcon = icon(<><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 2.75V7M16 2.75V7" /></>);
 export const OutfitIcon = icon(<path d="m8.5 3.5-5 3 1.8 4L7.5 9.7V20.5h9V9.7l2.2.8 1.8-4-5-3a3.5 3.5 0 0 1-7 0Z" />);
 export const ChatIcon = icon(<path d="M20.5 11.5a8 8 0 0 1-8.5 7.9 9.4 9.4 0 0 1-3.4-.6L4 20.5l1.3-3.9a7.6 7.6 0 0 1-1.8-5.1A8 8 0 0 1 12 3.6a8 8 0 0 1 8.5 7.9Z" />);
-export const SlidersIcon = icon(<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9M15.25 4.75v4.5M8.75 14.75v4.5" />);
+export const GearIcon = icon(<><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.25M12 18.25v2.25M3.5 12h2.25M18.25 12h2.25M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" /><circle cx="12" cy="12" r="6.25" /></>);
+export const MoreIcon = icon(<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3} />);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const SearchIcon = icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>);
 export const CloseIcon = icon(<path d="m6 6 12 12M18 6 6 18" />);

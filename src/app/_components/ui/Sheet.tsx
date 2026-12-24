@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
-import { button } from "./styles";
+import { button, iconButton } from "./styles";
 
 /** A dialog that slides up from the bottom on phones and sits in the middle on
  * larger screens. The native element handles focus, Escape and the backdrop. */
@@ -33,13 +33,13 @@ export function Sheet({
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="sheet mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-lg overflow-hidden rounded-t-3xl bg-surface text-ink sm:my-auto sm:rounded-3xl"
+      className="sheet mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-lg overflow-hidden rounded-t-2xl bg-surface text-ink sm:my-auto sm:rounded-2xl"
     >
       {open && (
         <div className="flex max-h-[85dvh] flex-col">
           <div className="flex items-center justify-between gap-3 pb-2 pl-5 pr-3 pt-3">
-            <h2 className="min-w-0 truncate font-display text-lg font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-raised">
+            <h2 className="min-w-0 truncate text-xl font-bold tracking-[-0.01em]">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className={iconButton}>
               <CloseIcon />
             </button>
           </div>
@@ -75,7 +75,7 @@ export function ConfirmSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <p className="text-[0.9375rem] text-muted">{children}</p>
+      <p className="text-muted">{children}</p>
       <div className="mt-5 grid grid-cols-2 gap-2">
         <button type="button" onClick={onClose} className={button("soft")}>
           {keepLabel}

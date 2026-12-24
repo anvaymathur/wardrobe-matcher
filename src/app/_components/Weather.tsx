@@ -8,13 +8,20 @@ import { useForecast } from "./useForecast";
 
 const ICON: Record<Sky, typeof SunIcon> = { clear: SunIcon, cloudy: CloudIcon, fog: CloudIcon, rain: RainIcon, storm: RainIcon, snow: SnowIcon };
 
-/** One day at a glance: the sky, high and low, and rain if it's likely. */
-export function DayForecast({ day, unit }: { day: DayWeather; unit: Forecast["unit"] }) {
+/** One day at a glance: the sky, high and low, and rain if it's likely. `short`
+ * leaves out all but the sky and the high. */
+export function DayForecast({ day, unit, short = false }: { day: DayWeather; unit: Forecast["unit"]; short?: boolean }) {
   const Icon = ICON[day.sky];
   return (
-    <span role="img" aria-label={describeWeather(day, unit)} className="inline-flex items-center gap-1 text-sm tabular-nums text-muted">
-      <Icon className="size-4" />
-      <span className="font-medium text-ink">{day.high}°</span> {day.low}°{day.rain >= 30 && <span className="text-accent">{day.rain}%</span>}
+    <span role="img" aria-label={describeWeather(day, unit)} className={`inline-flex items-center gap-1 tabular-nums ${short ? "text-sm" : "text-[0.9375rem]"}`}>
+      <Icon className={short ? "size-4" : "size-4.5"} />
+      <span className="font-semibold">{day.high}°</span>
+      {!short && (
+        <>
+          <span>{day.low}°</span>
+          {day.rain >= 30 && <span>{day.rain}% rain</span>}
+        </>
+      )}
     </span>
   );
 }

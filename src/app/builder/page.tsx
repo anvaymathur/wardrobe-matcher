@@ -21,13 +21,13 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
         <section className="mt-8">
           <SectionTitle>Goes with {selected.name}</SectionTitle>
           {matches.length === 0 ? (
-            <Empty title="No matches yet" action={<Link href={`/items/${selected.id}`} className="font-medium text-accent">Add some on its page</Link>} />
+            <Empty title="No matches yet" action={<Link href={`/items/${selected.id}`} className="font-medium text-ink">Add some on its page</Link>} />
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {matches.map(({ pairingId, tier, item }) => (
                 <li key={pairingId} className="min-w-0">
                   <Link href={`/items/${item.id}`} className="block">
-                    <ItemPhoto item={item} sizes="(min-width: 640px) 230px, 50vw" className="aspect-square rounded-2xl" />
+                    <ItemPhoto item={item} sizes="(min-width: 640px) 230px, 50vw" className="aspect-[4/5] rounded-md" />
                     <span className="mt-2 block truncate font-medium">{item.name}</span>
                     <span className="block text-sm text-muted">{tierLabel(tier)}</span>
                   </Link>

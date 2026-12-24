@@ -32,6 +32,8 @@ export type ItemSummary = {
   imagePath: string | null;
   category: string;
   subtype: string;
+  /** In their own words. Colors the drawing of an item without a photo. */
+  color?: string | null;
   /** Set while it can't be worn. */
   away?: string | null;
 };

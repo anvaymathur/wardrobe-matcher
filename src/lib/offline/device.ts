@@ -26,8 +26,8 @@ async function eachOf<T>(list: T[], task: (value: T) => Promise<void>, together 
 }
 
 /** Runs before anything else in the kept page: marks it as the offline one, and
- * uses the current theme rather than the one from when it was kept. */
-const MARK = `<script>window.__offlineShell=1;if(/(^|; )theme=light/.test(document.cookie))document.documentElement.dataset.theme="light";else document.documentElement.dataset.theme="dark"</script>`;
+ * uses the current theme and day rather than those from when it was kept. */
+const MARK = `<script>window.__offlineShell=1;(d=>{d.theme=(/(?:^|; )theme=(light|dark)/.exec(document.cookie)||[])[1]||"auto";d.day=new Date().getDay()})(document.documentElement.dataset)</script>`;
 
 /** Is this document the kept page, rather than one the server just made? */
 export const isShellDocument = () => typeof window !== "undefined" && "__offlineShell" in window;

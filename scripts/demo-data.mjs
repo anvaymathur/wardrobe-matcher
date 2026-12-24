@@ -1,7 +1,8 @@
-import { execSync } from "node:child_process";
+import { exec } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { createClient } from "@libsql/client";
 import { encode } from "next-auth/jwt";
 import sharp from "sharp";
@@ -51,7 +52,8 @@ export async function prepareDemo(file) {
     NODE_OPTIONS: `--import ${pathToFileURL("scripts/fake-gemini.mjs").href}`,
   };
   rmSync(file, { force: true });
-  execSync(`npx prisma db push --accept-data-loss --url "${env.DATABASE_URL}"`, { env, stdio: "pipe" });
+  // Not execSync: a browser may be starting alongside, and would seem to hang.
+  await promisify(exec)(`npx prisma db push --accept-data-loss --url "${env.DATABASE_URL}"`, { env });
 
   const db = createClient({ url: env.DATABASE_URL });
   const add = (table, row) =>

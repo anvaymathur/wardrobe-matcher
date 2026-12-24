@@ -30,9 +30,9 @@ const BLANK = { name: "", category: "", subtype: "", color: "", notes: "", sourc
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block font-medium">{label}</span>
+      <span className="mb-1.5 block font-semibold">{label}</span>
       {children}
-      {hint && <span className="mt-1.5 block text-sm text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[0.9375rem] text-muted">{hint}</span>}
     </label>
   );
 }
@@ -127,7 +127,7 @@ export function ItemForm({ item }: { item?: EditableItem }) {
         <PhotoField key={round} current={item?.imagePath ?? null} preview={imported} onChange={setPhoto} />
         {photo instanceof File && online && (
           <div className="mt-2 flex justify-center">
-            <button type="button" onClick={fillFromPhoto} disabled={looking} className={button("stylist", "sm")}>
+            <button type="button" onClick={fillFromPhoto} disabled={looking} className={button("line", "sm")}>
               <StylistIcon className="size-4.5" /> {looking ? "Looking…" : "Fill in from the photo"}
             </button>
           </div>
@@ -139,10 +139,10 @@ export function ItemForm({ item }: { item?: EditableItem }) {
       </Field>
 
       <fieldset>
-        <legend className="mb-1.5 font-medium">Category</legend>
+        <legend className="mb-1.5 font-semibold">Category</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {CATEGORIES.map((c) => (
-            <button key={c} type="button" aria-pressed={values.category === c} onClick={() => set({ category: c })} className={`${chip(values.category === c)} min-h-11 justify-center`}>
+            <button key={c} type="button" aria-pressed={values.category === c} onClick={() => set({ category: c })} className={`${chip(values.category === c)} min-h-12 justify-center`}>
               {categoryLabel(c)}
             </button>
           ))}
@@ -234,7 +234,7 @@ function LinkImport({ onImport }: { onImport: (details: Partial<typeof BLANK>, p
   return (
     <div className="-mt-2">
       <label className="block">
-        <span className="mb-1.5 block font-medium">Shop link</span>
+        <span className="mb-1.5 block font-semibold">Shop link</span>
         <span className="flex gap-2">
           <input
             type="url"
@@ -255,7 +255,7 @@ function LinkImport({ onImport }: { onImport: (details: Partial<typeof BLANK>, p
           </button>
         </span>
       </label>
-      <p role={error ? "alert" : undefined} className={`mt-1.5 text-sm ${error ? "font-medium text-danger" : "text-muted"}`}>
+      <p role={error ? "alert" : undefined} className={`mt-1.5 text-[0.9375rem] ${error ? "font-medium text-danger" : "text-muted"}`}>
         {error ?? "Takes the name, photo and details from the product page."}
       </p>
     </div>

@@ -59,7 +59,7 @@ export function OutfitForm({
   };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-8">
       <OutfitIdeas
         items={items}
         selected={selected}
@@ -71,11 +71,11 @@ export function OutfitForm({
       <ItemPicker items={items} selected={selected} onToggle={(id) => setSelected((s) => toggleItem(s, id, items, true))} onePerType matches={matches} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block font-medium">Name</span>
+          <span className="mb-1.5 block font-semibold">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Weekend casual" className={field} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block font-medium">Notes</span>
+          <span className="mb-1.5 block font-semibold">Notes</span>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Roll the sleeves" className={field} />
         </label>
       </div>
@@ -107,9 +107,9 @@ export function CollectionForm({ items, collection }: { items: ItemSummary[]; co
   };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-8">
       <label className="block">
-        <span className="mb-1.5 block font-medium">Name</span>
+        <span className="mb-1.5 block font-semibold">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Japan trip" className={field} />
       </label>
       <ItemPicker items={items} selected={selected} onToggle={(id) => setSelected((s) => toggleItem(s, id, items, false))} />

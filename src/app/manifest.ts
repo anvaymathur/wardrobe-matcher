@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Keep track of your clothes, what goes with what, and what to wear this week.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0f131a",
-    theme_color: "#0f131a",
+    background_color: "#14172e",
+    theme_color: "#14172e",
     shortcuts: [
       { name: "Today's outfit", url: "/week/today" },
       { name: "Add an item", url: "/items/new" },

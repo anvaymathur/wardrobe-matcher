@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import Loading from "@/app/loading";
 import { cookieJar } from "@/lib/cookies";
 import * as q from "@/lib/offline/queries";
 import type { Snapshot } from "@/lib/offline/snapshot";
@@ -22,11 +22,13 @@ import { OutfitScreen } from "../screens/OutfitScreen";
 import { OutfitsScreen } from "../screens/OutfitsScreen";
 import { PackScreen } from "../screens/PackScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
-import { StylistChat } from "../StylistChat";
-import { Empty, NothingHere, Page } from "../ui/Page";
+import { Empty, NothingHere, Page, Skeleton } from "../ui/Page";
 import { WeekView } from "../WeekView";
 import { SignOutButton } from "./SignOutButton";
 import { useLocal } from "./useLocal";
+
+// Chatting needs far more code than everything else here put together.
+const StylistChat = dynamic(() => import("../StylistChat").then((m) => m.StylistChat));
 
 type Screen = { title: string; show: ReactNode };
 
@@ -51,7 +53,7 @@ function screenFor(path: string, search: URLSearchParams, data: Snapshot): Scree
     case "offline":
       return {
         title: "Wardrobe",
-        show: <ClosetView items={q.closetItems(data)} collections={q.collections(data)} initialCollectionId={chosenCollection(data)?.id ?? null} swipe={readSwipeSettings(cookieJar)} />,
+        show: <ClosetView items={q.closetItems(data)} collections={q.collections(data)} initialCollectionId={chosenCollection(data)?.id ?? null} swipe={readSwipeSettings(cookieJar)} serverToday={today} plans={q.plansForRange(data, today, 1)} />,
       };
     case "items/new":
       return {
@@ -141,7 +143,7 @@ function screenFor(path: string, search: URLSearchParams, data: Snapshot): Scree
       return {
         title: "Week",
         show: (
-          <Page>
+          <Page width="wide">
             <WeekView initialStart={week} serverToday={today} initialPlans={q.plansForRange(data, addDays(week, -7), 3)} />
           </Page>
         ),
@@ -191,8 +193,9 @@ function screenFor(path: string, search: URLSearchParams, data: Snapshot): Scree
   }
 }
 
-/** Every page, drawn from the phone's copy of the data. */
-export default function LocalApp() {
+/** Every page, drawn from the phone's copy of the data. `preview` means the
+ * server's page is on its way and will take over. */
+export default function LocalApp({ preview = false }: { preview?: boolean }) {
   const path = usePathname();
   const search = useSearchParams();
   const view = useLocal((l) => l.view);
@@ -200,13 +203,13 @@ export default function LocalApp() {
   const screen = view && screenFor(path, search, view);
 
   useEffect(() => {
-    if (view) document.title = !screen ? "Nothing here" : screen.title === "Wardrobe" ? "Wardrobe" : `${screen.title} · Wardrobe`;
+    if (view && !preview) document.title = !screen ? "Nothing here" : screen.title === "Wardrobe" ? "Wardrobe" : `${screen.title} · Wardrobe`;
   });
 
   if (!view) return <NoCopyYet />;
   return (
     <div key={path} className="contents">
-      {screen?.show ?? <Gone />}
+      {screen?.show ?? (preview ? <Skeleton /> : <Gone />)}
     </div>
   );
 }
@@ -227,7 +230,7 @@ function NoCopyYet() {
     const timer = window.setTimeout(setWaited, 4000, true);
     return () => window.clearTimeout(timer);
   }, []);
-  if (!waited) return <Loading />;
+  if (!waited) return <Skeleton />;
   return (
     <Page>
       <Empty title="You're offline">Your closet isn&apos;t on this phone yet. Open the app once with a connection and it will work without one after that.</Empty>

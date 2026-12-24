@@ -23,9 +23,11 @@ export function FavoriteButton({ id, name, favorite }: { id: string; name: strin
       onClick={toggle}
       aria-pressed={shown}
       aria-label={`Favorite ${name}`}
-      className={`grid size-10 place-items-center rounded-full bg-black/45 backdrop-blur-sm transition active:scale-90 ${shown ? "text-amber-300" : "text-white"}`}
+      className="group grid size-11 place-items-center"
     >
-      <StarIcon filled={shown} />
+      <span className={`grid size-7 place-items-center rounded-full transition group-active:scale-90 ${shown ? "bg-ink text-bg" : "bg-bg/75 text-ink"}`}>
+        <StarIcon filled={shown} className="size-4" />
+      </span>
     </button>
   );
 }

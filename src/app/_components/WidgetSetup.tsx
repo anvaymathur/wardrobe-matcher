@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { makeWidgetLink, turnOffWidgetLink } from "@/lib/actions/widget";
 import { scriptableWidget } from "@/lib/widgetScript";
 import { SectionTitle } from "./ui/Page";
-import { button, chip, panel } from "./ui/styles";
+import { button, chip } from "./ui/styles";
 import { useToast } from "./ui/Toast";
 import { useSave } from "./ui/useSave";
 
@@ -61,7 +61,8 @@ export function WidgetSetup({ madeOn }: { madeOn: string | null }) {
 function Instructions({ token, kind, onKind }: { token: string; kind: Kind; onKind: (kind: Kind) => void }) {
   const origin = window.location.origin;
   const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const chosen = document.documentElement.dataset.theme;
+  const theme = chosen === "light" || (chosen === "auto" && !window.matchMedia("(prefers-color-scheme: dark)").matches) ? "light" : "dark";
   const base = `${origin}/api/widget/${token}`;
   const picture = `${base}?tz=${zone}&theme=${theme}`;
   const calendar = `${base}/outfits.ics`;
@@ -72,7 +73,7 @@ function Instructions({ token, kind, onKind }: { token: string; kind: Kind; onKi
         <SectionTitle>How it looks</SectionTitle>
         {/* Made on the spot by our own server, so there's nothing to optimize. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${picture}&size=medium`} alt="Preview of the widget with your planned outfit" width={1092} height={510} className="w-full rounded-3xl border border-line bg-raised" />
+        <img src={`${picture}&size=medium`} alt="Preview of the widget with your planned outfit" width={1092} height={510} className="w-full rounded-lg bg-raised" />
       </section>
 
       <section>
@@ -113,7 +114,7 @@ function Instructions({ token, kind, onKind }: { token: string; kind: Kind; onKi
           <Steps>
             <li>
               On iPhone or Mac, {/* Opens the Calendar app, so it shouldn't open a tab. */}
-              <a href={calendar.replace(/^https?:/, "webcal:")} className="font-medium text-accent underline underline-offset-2">
+              <a href={calendar.replace(/^https?:/, "webcal:")} className="font-semibold underline underline-offset-4">
                 subscribe in one tap
               </a>. Your outfits also show in the Calendar widget.
             </li>
@@ -130,10 +131,10 @@ function Instructions({ token, kind, onKind }: { token: string; kind: Kind; onKi
   );
 }
 
-const Steps = ({ children }: { children: ReactNode }) => <ol className={`${panel} list-decimal space-y-4 py-4 pl-9 pr-4 marker:font-semibold marker:text-accent`}>{children}</ol>;
+const Steps = ({ children }: { children: ReactNode }) => <ol className={"list-decimal space-y-5 pl-6 marker:font-bold"}>{children}</ol>;
 
 const Outside = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2">
+  <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
     {children}
   </a>
 );
@@ -154,7 +155,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       <button type="button" onClick={copy} className={button("soft", "sm")}>
         {label}
       </button>
-      {manual && <textarea readOnly value={text} rows={4} onFocus={(e) => e.target.select()} aria-label={label} className="mt-2 w-full rounded-xl border border-line bg-bg p-3 font-mono text-xs" />}
+      {manual && <textarea readOnly value={text} rows={4} onFocus={(e) => e.target.select()} aria-label={label} className="mt-2 w-full rounded-lg border border-line bg-bg p-3 text-sm" />}
     </span>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { planOutfit } from "@/lib/offline/saves";
 import { addDays, longDayName, monthDay, weekStartKey } from "@/lib/weekDates";
+import { DayTag } from "./ui/DayTag";
 import { CalendarIcon } from "./ui/icons";
 import { Sheet } from "./ui/Sheet";
 import { button } from "./ui/styles";
@@ -27,18 +28,18 @@ export function PlanOutfitButton({ outfitId, today, planned }: { outfitId: strin
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={button("primary", "sm")}>
-        <CalendarIcon className="size-4.5" /> Wear it on…
+      <button type="button" onClick={() => setOpen(true)} className={`${button()} max-sm:w-full`}>
+        <CalendarIcon  /> Wear it on…
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Wear it on">
         <ul className="-mx-2">
           {Array.from({ length: DAYS }, (_, i) => addDays(today, i)).map((date, i) => (
             <li key={date}>
-              <button type="button" disabled={saving} onClick={() => plan(date)} className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl px-2 text-left hover:bg-raised disabled:opacity-50">
-                <span className="shrink-0 font-medium">
-                  {i === 0 ? "Today" : i === 1 ? "Tomorrow" : longDayName(date)} <span className="font-normal text-muted">{monthDay(date)}</span>
+              <button type="button" disabled={saving} onClick={() => plan(date)} className="flex min-h-13 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-raised disabled:opacity-50">
+                <span className="shrink-0">
+                  <DayTag date={date}>{i === 0 ? "Today" : i === 1 ? "Tomorrow" : longDayName(date)}</DayTag> <span className="ml-1 text-muted">{monthDay(date)}</span>
                 </span>
-                {planned[date] && <span className="truncate text-sm text-muted">Replaces {planned[date]}</span>}
+                {planned[date] && <span className="ml-auto truncate text-[0.9375rem] text-muted">Replaces {planned[date]}</span>}
               </button>
             </li>
           ))}

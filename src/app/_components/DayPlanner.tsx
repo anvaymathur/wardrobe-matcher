@@ -77,7 +77,7 @@ export function DayPlanner({
     });
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-8">
       {weather && (
         <p className="-mt-3">
           <DayForecast day={weather} unit={forecast.unit} />
@@ -86,15 +86,15 @@ export function DayPlanner({
       {outfits.length > 0 && (
         <section>
           <SectionTitle>Saved outfits</SectionTitle>
-          <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 sm:-mx-6 sm:px-6">
+          <ul className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6">
             {outfits.map((o) => {
               const ids = o.items.map((i) => i.id);
               const on = sameSet(ids, selected);
               return (
                 <li key={o.id} className="w-24 shrink-0">
                   <button type="button" aria-pressed={on} onClick={() => setSelected(ids)} className="block w-full text-left">
-                    <OutfitCollage items={o.items} sizes="96px" className={`rounded-2xl ring-2 ring-offset-2 ring-offset-bg ${on ? "ring-accent" : "ring-transparent"}`} />
-                    <span className="mt-1.5 block truncate text-sm">{o.name}</span>
+                    <OutfitCollage items={o.items} sizes="96px" className={`bg-raised p-1 outline-2 outline-offset-2 ${on ? "outline-ink" : "outline-transparent"}`} />
+                    <span className="mt-2 line-clamp-2 text-[0.9375rem] font-medium leading-tight">{o.name}</span>
                   </button>
                 </li>
               );
@@ -118,14 +118,14 @@ export function DayPlanner({
       {picked.length > 0 && (
         <section>
           <SectionTitle>Don&apos;t repeat this week</SectionTitle>
-          <p className="-mt-2 mb-3 text-sm text-muted">Turn this on for pieces you only want to wear once. They fade on the other days.</p>
+          <p className="-mt-2 mb-3 text-muted">Turn this on for pieces you only want to wear once. They fade on the other days.</p>
           <ul className="flex flex-col gap-1">
             {picked.map((item) => (
               <li key={item.id}>
-                <label className="flex min-h-12 cursor-pointer items-center gap-3">
-                  <ItemPhoto item={item} tiny sizes="96px" className="size-10 shrink-0 rounded-lg" />
+                <label className="flex min-h-14 cursor-pointer items-center gap-3">
+                  <ItemPhoto item={item} tiny sizes="96px" className="aspect-[4/5] h-12 shrink-0 rounded" />
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                  <input type="checkbox" checked={blocked.includes(item.id)} onChange={(e) => setBlock(item.id, e.target.checked)} className="size-5 accent-accent" />
+                  <input type="checkbox" checked={blocked.includes(item.id)} onChange={(e) => setBlock(item.id, e.target.checked)} className="size-6" />
                 </label>
               </li>
             ))}
@@ -134,7 +134,7 @@ export function DayPlanner({
       )}
 
       <label className="block">
-        <span className="mb-1.5 block font-medium">Note</span>
+        <span className="mb-1.5 block font-semibold">Note</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={280} placeholder="Dinner with friends" className={`${field} resize-y`} />
       </label>
 

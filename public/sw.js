@@ -8,7 +8,7 @@ const SHELL = "/offline";
 
 // How long a connection gets before it counts as none, and how long it gets
 // just after failing, so that every page of a tunnel isn't slow.
-const WAIT = 6000;
+const WAIT = 3000;
 const WAIT_AGAIN = 600;
 const REMEMBER = 20_000;
 let failedAt = 0;

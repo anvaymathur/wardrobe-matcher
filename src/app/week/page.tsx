@@ -13,7 +13,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   // The weeks either side come along, so the first swipe is instant.
   const plans = await getPlansForRange(addDays(week, -7), 3);
   return (
-    <Page>
+    <Page width="wide">
       <WeekView initialStart={week} serverToday={today} initialPlans={plans} />
     </Page>
   );
