@@ -47,9 +47,16 @@ console.log(`Pushed ${sha.slice(0, 7)}. Waiting for Vercel…`);
 
 const repo = git("remote get-url origin").match(/github\.com[:/](.+?)(?:\.git)?$/)[1];
 let state = "pending";
+let started = false; // GitHub says "pending" even when Vercel hasn't said anything
 for (let i = 0; i < 40 && state === "pending"; i++) {
   await wait(6000);
-  state = execSync(`gh api repos/${repo}/commits/${sha}/status --jq .state`, { encoding: "utf8" }).trim();
+  const status = JSON.parse(execSync(`gh api repos/${repo}/commits/${sha}/status`, { encoding: "utf8" }));
+  state = status.state;
+  started = status.total_count > 0;
+}
+if (!started) {
+  console.error("\nPushed, but Vercel hasn't started a deploy. The previous version is still live. Check that the project is still connected to GitHub, under Settings, Git in Vercel.");
+  process.exit(1);
 }
 if (state !== "success") {
   console.error(`\nPushed, but the Vercel deploy is "${state}". The previous version is still live. See the deploy log in Vercel.`);
