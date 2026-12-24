@@ -1,8 +1,10 @@
 /**
- * How heavy and how quick the last `next build` is on a mid-range phone:
- * `npm run speed`. Opens the main pages in a real browser with a slow 4G
- * connection and a processor four times slower than this computer's, first with
- * nothing kept from before, then moves between tabs the way someone would.
+ * How heavy and how quick the last `next build` is on a slow connection:
+ * `npm run speed`. Opens the main pages in a real browser with nothing kept from
+ * before, then moves between tabs like someone who has used the app already.
+ *
+ * Only the connection is slowed. Chrome's processor slowdown is wildly off when
+ * this computer is busy, so compare two builds one after the other, twice.
  */
 import { openBrowser } from "./browser.mjs";
 import { startBuilt } from "./built-app.mjs";
@@ -34,7 +36,6 @@ try {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
       new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });`,
   });
-  await browser.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   // Keep the offline copy out of the way: it would download the whole app too.
   await browser.send("Network.setBypassServiceWorker", { bypass: true });
   await fetch(`${server.base}/`, { headers: { cookie: `${COOKIE}=${token}` } }); // warm up

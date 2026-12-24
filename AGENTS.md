@@ -17,6 +17,7 @@ If something else needs the owner, write it in `REPORT.md` under "Needs your att
 | `npm run check` | Types, lint and tests, side by side |
 | `npm run smoke` | Opens every page of the last `next build`, signed in and out |
 | `npm run offline` | Uses the last `next build` in a real browser with the server switched off, then checks the changes arrive |
+| `npm run speed` | Load times and page weight of the last `next build` on a slow connection. To compare two builds, run them one after the other, twice. |
 | `npm run ship` | Everything above, then pushes `main`, waits for Vercel and tests the live site |
 
 You can commit, merge and ship to `main` yourself, no need to ask. Use `npm run ship` rather than a bare `git push`: pushing goes live.
@@ -27,5 +28,7 @@ You can commit, merge and ship to `main` yourself, no need to ask. Use `npm run 
 - New pages go in the list in `scripts/smoke.mjs`. New `/api` routes are closed by `src/proxy.ts` unless listed there, and should check the user themselves too.
 - Writes go through `change()` in `src/lib/result.ts`; reads are limited to `requireUserId()`.
 - The whole app works offline (`src/lib/offline/`). A new page needs an entry in `_components/offline/LocalApp.tsx` and `scripts/offline.mjs`. A new write needs one in `offline/changes.ts`, `offline/saves.ts` and `api/sync/route.ts`, and must be safe to send twice. Screens save through `offline/saves.ts` and move between pages with `useNav()`, not `useRouter()`. `test/offline.test.ts` checks the phone and the server agree.
+- While the server makes a page, `loading.tsx` shows the same page from the phone's copy (`Preview` in `offline/Offline.tsx`), so a tap never waits. Buttons in it do nothing until the real page arrives, a moment later.
+- Design: one typeface, navy ink, no accent color. Color belongs to the clothes and to the weekday tickets: put `data-day={dayNumber(date)}` on anything about a day and use `bg-day text-ticket-ink`. Shared styles are in `_components/ui/styles.ts`.
 - Offline is off in `next dev`. Use `npm run demo -- --built` after a build to try it by hand.
 - This Next.js version differs from older ones. Its docs are in `node_modules/next/dist/docs/` when you need them.

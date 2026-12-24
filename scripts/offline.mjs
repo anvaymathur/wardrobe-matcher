@@ -105,6 +105,16 @@ try {
   const photos = (await account()).items.filter((i) => i.imagePath).length;
   await until("the phone to be ready", `return (await caches.match("/offline")) && (await (await caches.open("wardrobe-photos")).keys()).length === ${photos}`, 30_000);
 
+  // On a slow connection, a tap shows the page before the server has answered.
+  await wait(1500);
+  await browser.send("Network.emulateNetworkConditions", { offline: false, latency: 1500, downloadThroughput: -1, uploadThroughput: -1 });
+  await tap("Outfits");
+  await until("the outfits, straight from the phone", `return document.querySelector(".preview")?.innerText.includes("Office Friday")`, 1200);
+  await until("the server's page to take over", `return !document.querySelector(".preview") && document.body.innerText.includes("Office Friday")`);
+  await airplane(false);
+  await tap("Closet");
+  await until("the closet", `return !document.querySelector(".preview") && document.querySelector('[aria-label="Favorite White tee"]')`);
+
   // The connection goes while a page from the server is open.
   server.stop();
   await tap("Favorite White tee");

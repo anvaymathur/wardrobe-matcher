@@ -41,7 +41,7 @@ export function WeekDay({
         <button
           type="button"
           onClick={onSwap}
-          className={`absolute -inset-1 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-ink ${swap === "source" ? "bg-bg/80" : "bg-bg/60"}`}
+          className={`absolute -inset-1 z-10 flex items-center justify-end rounded-xl border-2 pr-2 lg:justify-center lg:pr-0 border-dashed border-ink ${swap === "source" ? "bg-bg/80" : "bg-bg/60"}`}
         >
           <span className={`rounded-full px-4 py-2 font-semibold ${swap === "source" ? "bg-raised text-ink" : "bg-ink text-bg"}`}>
             {swap === "source" ? "Cancel" : plan ? "Swap with this" : "Move here"}

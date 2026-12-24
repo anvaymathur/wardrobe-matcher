@@ -30,9 +30,9 @@ export function SettingsScreen({
   signOut: ReactNode;
 }) {
   return (
-    <Page title="Settings" width="narrow">
+    <Page title="Settings" back={{ href: "/", label: "Closet" }} width="narrow">
       <div className="flex flex-col divide-y divide-line [&>*]:py-6 [&>:first-child]:pt-0">
-        <Section title="Look" note="Auto follows your phone.">
+        <Section title="Look" note="Auto follows your device.">
           <div className={row}>
             <span>Theme</span>
             <ThemeToggle initial={readTheme(jar.get("theme")?.value)} />

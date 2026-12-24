@@ -2,6 +2,52 @@
 
 What changed, what I decided and why, and what's left. Newest first.
 
+## 24 December 2026, redesign
+
+A new look for every screen, and pages that open as soon as you tap.
+
+### Speed
+
+Measured with `npm run speed` on a simulated slow connection, old and new versions in turn, twice each.
+
+| | Before | Now |
+| --- | --- | --- |
+| Tapping a tab, until the page shows | about 390 ms | about 45 ms |
+| Opening the closet | 1.2 s | 0.9 s |
+| Opening the week | 1.8 s | 1.0 s |
+| Opening outfits | 1.75 s | 0.6 s |
+| Fonts to download | 69 KB | 19 KB |
+| Code to download | about 200 KB | about 175 KB |
+
+Opening an item, a new chat or the sign-in page directly takes about as long as before (around a second). Tapping through to them is quicker.
+
+### The new design
+
+- **Day tickets.** Dry cleaners tag clothes with paper tickets, one color per weekday, and now so does the app. A day has the same color everywhere: filled in when it's planned, an outline when it's empty, punched once it's over. The tab you're on is marked in today's color.
+- **Today and tomorrow open the app**, above your closet.
+- **The whole week fits on one phone screen.** On a computer it's seven columns. Swap, wash, save and clear are behind the ⋯ on each day.
+- **Outfits are laid out as you'd wear them:** top above bottom, jacket beside, shoes at the foot.
+- **Items without a photo are drawn** in the color you typed, instead of a plain tile.
+- **Add item is always in the middle of the tab bar.** Settings moved to the gear on the closet page.
+- **Theme can follow your phone.** Settings has Auto, Light and Dark.
+
+### Decisions
+
+| Situation | Decision | Why |
+| --- | --- | --- |
+| Every tap waited for the server, though the phone already has a copy of everything. | Show the page from the phone's copy, then swap in the server's. | Nothing else came close. The server still has the last word, so a change made on another device shows a moment later. |
+| Someone could start typing in the copy and lose it in the swap. | Its buttons and fields don't respond until the real page arrives. Links do. | A short wait is better than lost typing. |
+| The app had a blue accent and a copper one. | Neither. Navy ink, and color only for days and clothes. | Your photos are the colorful part, and a color now always means something. |
+| Anyone who never chose a theme got dark. | They now get whatever their phone is set to. | It's what people expect. If you miss dark, choose it in Settings. |
+| The closet showed two items across. | Three, with taller pictures. | You see more at once, and clothes are taller than they are wide. |
+| A slow server could hold up opening the app for 6 seconds before the phone's copy was used. | 3 seconds. | The copy is good enough to start with. |
+
+### Workflow
+
+- `npm run speed` is new.
+- The offline check could fail by chance when the computer was busy, because making the sample data froze it. Fixed.
+- It also now checks that a tap shows the page before the server answers.
+
 ## 22 December 2026, offline
 
 The whole app now works without a connection, apart from the stylist.
