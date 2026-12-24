@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { OutfitCollage } from "@/app/_components/OutfitCollage";
 import { PlusIcon } from "@/app/_components/ui/icons";
 import { Empty, Page } from "@/app/_components/ui/Page";

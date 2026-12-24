@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 const nextConfig: NextConfig = {
   // Pin the workspace root: a stray lockfile in a parent folder makes Next guess wrong.
   turbopack: { root: path.dirname(fileURLToPath(import.meta.url)) },
+  // Styles come inside the page, saving first visits a trip to the server.
+  experimental: { inlineCss: true },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
     // Vercel's free plan has a monthly allowance of resized images, so offer few

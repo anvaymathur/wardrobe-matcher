@@ -1,7 +1,7 @@
 import { uploadPhoto } from "@/lib/uploadPhoto";
 import { applyChange, subjectOf, type Change } from "./changes";
 import { NOTHING, readSaved, updateSaved, type Queued, type Saved } from "./db";
-import { forgetPhotos, isLocalPhoto, isShellDocument, photoUploaded, readKeptPhoto, saveApp, savePhotos } from "./device";
+import { forgetPhotos, isLocalPhoto, isShellDocument, markReady, photoUploaded, readKeptPhoto, restoreAddress, saveApp, savePhotos, setShellDocument, unmarkReady } from "./device";
 import type { Snapshot } from "./snapshot";
 import type { SyncResult } from "@/app/api/sync/route";
 
@@ -13,6 +13,9 @@ import type { SyncResult } from "@/app/api/sync/route";
  * isn't possible the app "goes local": pages are drawn from the phone's copy and
  * changes wait in the outbox. It stays local until everything has been sent and
  * someone next opens a page.
+ *
+ * The closet, week and outfits also start out local, connection or not: the kept
+ * page opens at once, and what's new is fetched while it's already on screen.
  */
 export type Local = {
   /** The data with waiting changes included. Null until this phone has a copy. */
@@ -30,9 +33,11 @@ export type Local = {
   sending: boolean;
   /** There are changes waiting, but the session has run out. */
   signedOut: boolean;
+  /** The page that was just tapped, and the one it was tapped on. */
+  going: { from: string; path: string; search: string } | null;
 };
 
-const START: Local = { view: null, waiting: 0, problems: [], fetchedAt: 0, local: false, showing: false, turn: 0, online: true, sending: false, signedOut: false };
+const START: Local = { view: null, waiting: 0, problems: [], fetchedAt: 0, local: false, showing: false, turn: 0, online: true, sending: false, signedOut: false, going: null };
 
 let now: Local = START;
 const listeners = new Set<() => void>();
@@ -231,6 +236,19 @@ async function fetchCopy(): Promise<void> {
   }
 }
 
+/** The server has answered since this page opened. */
+let confirmed = false;
+
+/** Opened from the phone's copy, but it can't be used after all (signed out, or
+ * someone else's): load this page again, this time from the server. */
+async function startOver(): Promise<boolean> {
+  const wasReady = await unmarkReady();
+  if (!wasReady || !isShellDocument() || !navigator.onLine) return false;
+  restoreAddress();
+  window.location.reload();
+  return true;
+}
+
 let running: Promise<void> | null = null;
 let again = false;
 let retry: number | undefined;
@@ -248,11 +266,20 @@ export function sync({ fresh = false }: { fresh?: boolean } = {}): Promise<void>
     try {
       await sendOutbox();
       if (fresh || Date.now() - now.fetchedAt > FRESH) await fetchCopy();
+      confirmed = true;
       set({ online: true, signedOut: false });
       photosSoon();
     } catch (err) {
-      if (err instanceof SignedOut) set({ online: true, signedOut: true });
-      else if (err instanceof OtherAccount) await forget();
+      if (err instanceof SignedOut) {
+        set({ online: true, signedOut: true });
+        // With changes waiting, stay and offer to sign in.
+        if (now.waiting) await unmarkReady();
+        else await startOver();
+      } else if (err instanceof OtherAccount) {
+        const reload = startOver(); // before forgetting, which removes the mark too
+        await forget();
+        await reload;
+      }
       else {
         console.warn("[offline]", err);
         set({ online: false });
@@ -278,7 +305,7 @@ export const canGoOffline = () => typeof navigator !== "undefined" && "serviceWo
 /** Remove everything of this person's from the phone. */
 async function forget(): Promise<void> {
   era++;
-  await Promise.all([updateSaved(() => NOTHING), forgetPhotos()]);
+  await Promise.all([updateSaved(() => NOTHING), forgetPhotos(), unmarkReady()]);
   adopt(NOTHING);
   channel?.postMessage("changed");
 }
@@ -291,6 +318,9 @@ export async function leave(): Promise<void> {
   await forget();
 }
 
+// The kept page has nothing to show until this is read, so don't wait to be asked.
+let early = isShellDocument() ? readSaved().catch(() => null) : null;
+
 /** Get this phone ready to work offline, and send anything that's waiting. */
 export function start(userId: string): () => void {
   const onMessage = ({ data }: MessageEvent) => {
@@ -302,8 +332,8 @@ export function start(userId: string): () => void {
   const onVisible = () => document.visibilityState === "visible" && void sync();
 
   void (async () => {
-    await navigator.serviceWorker.register("/sw.js");
-    let saved = await readSaved();
+    let saved = (await early) ?? (await readSaved());
+    early = null;
     // Someone else used this phone before, and didn't sign out.
     if (saved.data && saved.data.userId !== userId) {
       await forget();
@@ -312,9 +342,12 @@ export function start(userId: string): () => void {
     const local = isShellDocument() || saved.outbox.length > 0;
     set({ local, showing: local, online: navigator.onLine });
     adopt(saved);
+    await navigator.serviceWorker.register("/sw.js");
+    if (!saved.data && (await startOver())) return;
     await sync({ fresh: true });
     if (!now.online || now.signedOut || !now.view) return;
     await saveApp();
+    if (!leaving) await markReady();
     // On the home screen, ask the phone not to clear this when space runs low.
     if (window.matchMedia("(display-mode: standalone)").matches) await navigator.storage?.persist?.();
   })().catch((err) => console.warn("[offline] not ready", err));
@@ -336,10 +369,42 @@ export function start(userId: string): () => void {
 /** Draw the page from the phone's copy from now on, or draw it again. */
 export const showLocal = () => set({ showing: true, turn: now.turn + 1 });
 
+/** Everything's sent and the site can be reached, so normal pages can come back. */
+const canLeave = () => confirmed && now.online && navigator.onLine && now.waiting === 0 && !now.sending && !now.signedOut;
+
+/** The kept page is on screen: it's drawn from the phone's copy. */
+export function enterShell() {
+  setShellDocument(true);
+  set({ local: true, showing: true });
+  queueMicrotask(restoreAddress); // once Next is listening for address changes
+}
+/** Before moving on from the kept page: if the next page can come from the server
+ * as usual, stop being local and say so. */
+export function leaveShell(): boolean {
+  if (!isShellDocument() || !canLeave()) return false;
+  setShellDocument(false);
+  set({ local: false, showing: false });
+  return true;
+}
+
+let arriving: number | undefined;
+/** A page from the server was asked for: until it's here, show the phone's copy. */
+export function goingTo(href: string) {
+  const { origin, pathname, search } = new URL(href, window.location.href);
+  if (origin !== window.location.origin || pathname === window.location.pathname) return;
+  window.clearTimeout(arriving);
+  arriving = window.setTimeout(arrived, 10_000); // it isn't coming
+  set({ going: { from: window.location.pathname, path: pathname, search } });
+}
+export function arrived() {
+  window.clearTimeout(arriving);
+  if (now.going) set({ going: null });
+}
+
 /** While local, move to another page. Once everything's sent and the site can be
  * reached, that goes back to normal pages; until then it opens instantly. */
 export function openLocally(href: string, replace = false) {
-  if (now.online && navigator.onLine && now.waiting === 0 && !now.sending && !now.signedOut) {
+  if (canLeave()) {
     if (replace) window.location.replace(href);
     else window.location.assign(href);
     return;

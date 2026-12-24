@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import type { ItemSummary } from "@/lib/types";
 import { ItemPhoto } from "./ItemPhoto";
 

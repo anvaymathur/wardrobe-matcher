@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import type { ReactNode } from "react";
 import { DeleteButton } from "@/app/_components/DeleteButton";
 import { OfflineSetting } from "@/app/_components/offline/OfflineSetting";

@@ -1,19 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { isShellDocument } from "@/lib/offline/device";
-import { canGoOffline, dismissProblems, getLocal, openLocally, start } from "@/lib/offline/store";
+import { isShellDocument, unmarkReady } from "@/lib/offline/device";
+import { arrived, canGoOffline, dismissProblems, getLocal, goingTo, leaveShell, openLocally, start } from "@/lib/offline/store";
 import { Skeleton } from "../ui/Page";
 import { Sheet } from "../ui/Sheet";
 import { button } from "../ui/styles";
 import { useToast } from "../ui/Toast";
 import { useLocal } from "./useLocal";
 
-// Only downloaded when it's needed. The kept page (Shell) uses this same import,
-// which is how its files end up on the phone.
+// Only downloaded when it's needed. The kept page (Shell.tsx) always needs it.
 const LocalApp = dynamic(() => import("./LocalApp"), { loading: Skeleton });
 
 // The same thing once it's here, to draw without a pause.
@@ -32,11 +31,18 @@ export function Preview() {
   );
 }
 
-/** What the kept page contains. */
-export function Shell() {
+/** The page that was just tapped, from the phone's copy, over the one it was
+ * tapped on. That one stays as it was underneath, so going back finds the same
+ * place in it. Gone as soon as the server's page (or `Preview`) arrives. */
+function Going() {
+  const going = useLocal((l) => l.going);
+  const view = useLocal((l) => l.view);
+  const path = usePathname();
+  useEffect(arrived, [path]);
+  if (going?.from !== path) return null;
   return (
-    <div id="offline-shell" className="contents">
-      <LocalApp />
+    <div className="preview fixed inset-0 z-30 overflow-hidden bg-bg pt-[env(safe-area-inset-top)] sm:pt-18" aria-busy>
+      {view && ReadyApp ? <ReadyApp preview at={going} /> : <Skeleton />}
     </div>
   );
 }
@@ -54,19 +60,24 @@ export function Offline({ userId, children }: { userId: string | null; children:
     // would show old versions. `npm run demo -- --built` works offline.
     if (process.env.NODE_ENV !== "production" || !userId || !canGoOffline()) return;
     // Once this page has settled, get ready to show the next one instantly.
-    const timer = window.setTimeout(() => void getReady().catch(() => {}), 1200);
+    const timer = window.setTimeout(() => void getReady().catch(() => {}), isShellDocument() ? 0 : 1200);
     const stop = start(userId);
     return () => {
       window.clearTimeout(timer);
       stop();
     };
   }, [userId]);
+  // Whoever signs in next must not be shown the last person's closet.
+  useEffect(() => {
+    if (signIn && "caches" in window) void unmarkReady().catch(() => {});
+  }, [signIn]);
   useLocalLinks();
 
   return (
     <>
       {!signIn && <Status />}
       {showing && !signIn && !isShellDocument() ? <LocalApp /> : children}
+      {!signIn && <Going />}
     </>
   );
 }
@@ -83,9 +94,11 @@ function useLocalLinks() {
         if (getLocal().online && navigator.onLine) return;
         event.preventDefault();
         toast({ message: "That needs a connection.", error: true });
-      } else if (getLocal().local && link.pathname !== "/signin") {
+      } else if (getLocal().local && link.pathname !== "/signin" && !leaveShell()) {
         event.preventDefault(); // Next's own links notice, and leave it to us
         openLocally(link.pathname + link.search);
+      } else if (link.pathname !== "/signin" && !link.hasAttribute("download")) {
+        goingTo(link.href);
       }
     };
     // First, before the links themselves hear about it.
@@ -104,6 +117,16 @@ function Status() {
   const signedOut = useLocal((l) => l.signedOut);
   const problems = useLocal((l) => l.problems);
   const [reading, setReading] = useState(false);
+  // Most changes are sent in a moment. Only mention the ones that aren't.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setTimeout(setSlow, 2000, true);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [sending]);
 
   const link = "font-semibold underline underline-offset-4";
   let message: ReactNode = null;
@@ -127,7 +150,7 @@ function Status() {
     );
   } else if (!online) {
     message = waiting > 0 ? `Offline. ${changes(waiting)} will be sent when you're back.` : "Offline. You can keep going.";
-  } else if (waiting > 0 && sending) {
+  } else if (waiting > 0 && sending && slow) {
     message = `Sending ${changes(waiting)}…`;
   }
 

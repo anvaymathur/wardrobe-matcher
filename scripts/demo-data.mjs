@@ -64,6 +64,7 @@ export async function prepareDemo(file) {
 
   mkdirSync("public/uploads", { recursive: true });
   await add("User", { id: "demo", email: "demo@example.test", name: "Demo" });
+  await add("User", { id: "other", email: "other@example.test", name: "Other" });
   for (const [i, [id, name, category, subtype, color, fill]] of ITEMS.entries()) {
     const photo = `public/uploads/demo-${id}.jpg`;
     if (fill && !existsSync(photo)) {
@@ -113,10 +114,12 @@ export async function prepareDemo(file) {
   await add("WidgetLink", { id: "w1", tokenHash, userId: "demo" });
   db.close();
 
-  const token = await encode({
-    token: { email: "demo@example.test", name: "Demo", uid: "demo" },
+  // `otherToken` is for someone else, who has nothing yet.
+  const session = (uid, name) => encode({
+    token: { email: `${uid}@example.test`, name, uid },
     secret: env.AUTH_SECRET,
     salt: COOKIE,
   });
-  return { env, token };
+  const [token, otherToken] = await Promise.all([session("demo", "Demo"), session("other", "Other")]);
+  return { env, token, otherToken };
 }

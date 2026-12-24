@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { useSearchParams } from "next/navigation";
 import { useNav } from "./offline/useLocal";
 import { useDeferredValue, useMemo, useState } from "react";

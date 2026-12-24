@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { useRouter } from "next/navigation";
 import { createOutfit } from "@/lib/offline/saves";
 import { categoryLabel as catLabel, type ItemSummary as Item } from "@/lib/types";

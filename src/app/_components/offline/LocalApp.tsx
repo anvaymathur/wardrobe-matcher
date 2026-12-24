@@ -194,10 +194,13 @@ function screenFor(path: string, search: URLSearchParams, data: Snapshot): Scree
 }
 
 /** Every page, drawn from the phone's copy of the data. `preview` means the
- * server's page is on its way and will take over. */
-export default function LocalApp({ preview = false }: { preview?: boolean }) {
-  const path = usePathname();
-  const search = useSearchParams();
+ * server's page is on its way and will take over. `at` is a page other than the
+ * one in the address bar. */
+export default function LocalApp({ preview = false, at }: { preview?: boolean; at?: { path: string; search: string } }) {
+  const herePath = usePathname();
+  const hereSearch = useSearchParams();
+  const path = at?.path ?? herePath;
+  const search = at ? new URLSearchParams(at.search) : hereSearch;
   const view = useLocal((l) => l.view);
   useLocal((l) => l.turn); // drawn again when a setting changes
   const screen = view && screenFor(path, search, view);
@@ -206,6 +209,8 @@ export default function LocalApp({ preview = false }: { preview?: boolean }) {
     if (view && !preview) document.title = !screen ? "Nothing here" : screen.title === "Wardrobe" ? "Wardrobe" : `${screen.title} · Wardrobe`;
   });
 
+  // The address that was opened is about to be put back.
+  if (typeof window !== "undefined" && "__openedAt" in window) return <Skeleton />;
   if (!view) return <NoCopyYet />;
   return (
     <div key={path} className="contents">

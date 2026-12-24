@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import type { ShopSearch } from "@/lib/ai/shopping";
 import type { StylistUIMessage } from "@/lib/ai/stylistChat";
 import type { ItemSummary } from "@/lib/types";

@@ -19,7 +19,21 @@ Measured with `npm run speed` on a simulated slow connection, old and new versio
 | Fonts to download | 69 KB | 19 KB |
 | Code to download | about 200 KB | about 175 KB |
 
-Opening an item, a new chat or the sign-in page directly takes about as long as before (around a second). Tapping through to them is quicker.
+A second round, the same day, compared with the redesign as it was after the first. The computer was less busy, so these can't be set against the table above.
+
+| | After round one | Now |
+| --- | --- | --- |
+| Opening the closet, week or outfits again, server 300 ms away | 350 to 390 ms | 55 to 110 ms |
+| First visit: week | 0.7 s | 0.4 s |
+| First visit: an item | 0.7 s | 0.4 s |
+| First visit: sign-in, new chat | 0.7 to 0.8 s | 0.4 s |
+| First visit: closet | 0.6 to 0.7 s | 0.55 s |
+| First visit: outfits | 0.6 s | 0.6 s |
+
+- **Opening the app no longer waits for the server.** The closet, week and outfits open from the phone's copy, and anything new appears a moment later.
+- **A tap shows the next page even if nothing was loaded ahead.** Before, tabs could wait behind every item link on the page. Those links no longer load ahead, so the server also gets far fewer requests.
+- **Photos already on the phone aren't asked for again.**
+- **Styles come inside the page,** which saves a first visit one trip. Each page from the server is about 25 KB bigger for it.
 
 ### The new design
 
@@ -40,13 +54,16 @@ Opening an item, a new chat or the sign-in page directly takes about as long as 
 | The app had a blue accent and a copper one. | Neither. Navy ink, and color only for days and clothes. | Your photos are the colorful part, and a color now always means something. |
 | Anyone who never chose a theme got dark. | They now get whatever their phone is set to. | It's what people expect. If you miss dark, choose it in Settings. |
 | The closet showed two items across. | Three, with taller pictures. | You see more at once, and clothes are taller than they are wide. |
+| Opening from the phone's copy could show a closet after the sign-in has ended. | It only happens for 14 days after the server last confirmed who's signed in (sign-ins last 30). Reaching the sign-in page or signing out stops it at once. | The phone already showed the same copy offline, so nothing new is exposed, and the next person to sign in never sees it. The offline check tests this. |
+| After an update, the first opening shows the version before it. | Accept that, and keep the older version's files for one more round. | The new version is fetched in the background and used from the next opening. |
+| "Sending 1 change…" would flash after every tap on a page opened this way. | It only shows if sending takes more than 2 seconds. | Most changes are sent before you'd finish reading it. |
 | A slow server could hold up opening the app for 6 seconds before the phone's copy was used. | 3 seconds. | The copy is good enough to start with. |
 
 ### Workflow
 
 - `npm run speed` is new.
 - The offline check could fail by chance when the computer was busy, because making the sample data froze it. Fixed.
-- It also now checks that a tap shows the page before the server answers.
+- It also now checks that a tap shows the page before the server answers, that a page opened from the phone's copy catches up with other devices, and what happens when a session ends or someone else signs in.
 
 ## 22 December 2026, offline
 

@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { useEffect, useRef, useState } from "react";
 import { startChatThread } from "@/lib/actions/stylist";
 import { LIMITS } from "@/lib/ai/models";

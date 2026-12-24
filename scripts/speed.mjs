@@ -1,17 +1,21 @@
 /**
  * How heavy and how quick the last `next build` is on a slow connection:
  * `npm run speed`. Opens the main pages in a real browser with nothing kept from
- * before, then moves between tabs like someone who has used the app already.
+ * before, then opens the app again and moves between tabs like someone who has
+ * used it already.
  *
  * Only the connection is slowed. Chrome's processor slowdown is wildly off when
  * this computer is busy, so compare two builds one after the other, twice.
  */
+import http from "node:http";
 import { openBrowser } from "./browser.mjs";
 import { startBuilt } from "./built-app.mjs";
 import { COOKIE, prepareDemo } from "./demo-data.mjs";
 
 const PORT = 3400;
 const PAGES = ["/signin", "/", "/week", "/items/oxford", "/outfits", "/assistant/new"];
+// Opened again later, until this is on screen.
+const AGAIN = [["/", "Blue Oxford shirt"], ["/week", "This week"], ["/outfits", "Office Friday"], ["/items/oxford", "Goes with"]];
 const TABS = [["Week", "/week"], ["Outfits", "/outfits"], ["Closet", "/"], ["Week", "/week"]];
 
 const [browser, { env, token }] = await Promise.all([openBrowser(), prepareDemo("prisma/preview-speed.db")]);
@@ -28,6 +32,22 @@ browser.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
   const file = files.get(requestId);
   if (file) file.size = encodedDataLength;
 });
+
+// Chrome doesn't slow what the service worker fetches, so for a phone that has
+// one, the delay is put in front of the server instead.
+let delay = 0;
+const far = http.createServer((req, res) => {
+  setTimeout(() => {
+    const onward = http.request({ host: "localhost", port: PORT, path: req.url, method: req.method, headers: req.headers }, (answer) => {
+      res.writeHead(answer.statusCode, answer.headers);
+      answer.pipe(res);
+    });
+    onward.on("error", () => res.destroy());
+    req.pipe(onward);
+  }, delay);
+});
+await new Promise((r) => far.listen(PORT + 1, "localhost", r));
+const FAR = `http://localhost:${PORT + 1}`;
 const slow = () => browser.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
 
 try {
@@ -69,13 +89,34 @@ try {
   }
   console.table(rows);
 
-  // Now a phone that has been here before, on a connection with a long delay.
+  // Now a phone that has been here before, and a server 300 ms away.
   await browser.send("Network.setBypassServiceWorker", { bypass: false });
   await browser.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await browser.open(`${server.base}/`);
+  await browser.open(`${FAR}/`);
   await browser.until("the phone's copy to be ready", `return await caches.match("/offline")`);
   await new Promise((r) => setTimeout(r, 1500));
-  await browser.send("Network.emulateNetworkConditions", { offline: false, latency: 300, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+  await browser.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `(() => {
+      const wanted = new Map(${JSON.stringify(AGAIN)}).get(location.pathname);
+      const look = () => {
+        if (wanted && document.querySelector("main")?.innerText.includes(wanted)) window.__shown = performance.now();
+        else requestAnimationFrame(look);
+      };
+      look();
+    })()`,
+  });
+  delay = 300;
+  const opens = [];
+  for (const [path] of [...AGAIN, ...AGAIN]) {
+    await browser.open(FAR + path);
+    await browser.until(`${path} to show`, "return window.__shown");
+    opens.push({ "open again": path, ms: Math.round(await browser.run("return window.__shown")) });
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  console.table(opens);
+  await browser.open(`${FAR}/`);
+  await new Promise((r) => setTimeout(r, 2500));
+
   const moves = [];
   for (const [label, path] of TABS) {
     // From the tap until the page's own content is on screen, not a placeholder.

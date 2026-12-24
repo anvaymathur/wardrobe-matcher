@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { useNav, useOnline } from "./offline/useLocal";
 import { useState, useTransition, type ReactNode } from "react";
 import type { ImportResult } from "@/app/api/import/route";

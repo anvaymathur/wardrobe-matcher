@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import type { ReactNode } from "react";
 import { ChevronLeftIcon } from "./icons";
 import { button } from "./styles";

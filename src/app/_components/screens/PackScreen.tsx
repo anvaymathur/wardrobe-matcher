@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { PackingList } from "@/app/_components/PackingList";
 import { Empty, Page } from "@/app/_components/ui/Page";
 import { button } from "@/app/_components/ui/styles";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { redirect } from "next/navigation";
 import { ItemPhoto } from "@/app/_components/ItemPhoto";
 import { OutfitPicker } from "@/app/_components/OutfitPicker";

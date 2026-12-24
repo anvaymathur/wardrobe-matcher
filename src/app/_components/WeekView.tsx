@@ -34,6 +34,14 @@ export function WeekView({ initialStart, serverToday, initialPlans }: { initialS
   const thisWeek = weekStartKey(today);
   const [week, setWeek] = useState(initialStart);
   const [plans, setPlans] = useState(initialPlans);
+  // Opened from the phone's copy, newer plans arrive while this is on screen.
+  const [given, setGiven] = useState(initialPlans);
+  if (given !== initialPlans) {
+    setGiven(initialPlans);
+    const from = addDays(initialStart, -7);
+    const to = addDays(initialStart, 14);
+    setPlans((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([date]) => date < from || date >= to)), ...initialPlans }));
+  }
   const [more, setMore] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
   const loaded = useRef(new Set([addDays(initialStart, -7), initialStart, addDays(initialStart, 7)]));

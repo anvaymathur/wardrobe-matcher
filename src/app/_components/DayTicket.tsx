@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import type { DayPlan } from "@/lib/planner";
 import type { Forecast } from "@/lib/weather";
 import { dayNumber, longDayName, monthDay } from "@/lib/weekDates";

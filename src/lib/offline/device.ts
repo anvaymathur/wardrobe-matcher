@@ -5,7 +5,9 @@ import { assetsIn } from "./assets";
 const APP = "wardrobe-app";
 const PHOTOS = "wardrobe-photos";
 const NEW_PHOTOS = "wardrobe-new-photos";
+const READY = "wardrobe-ready";
 const SHELL = "/offline";
+const FILES = "/kept-files";
 
 const LOCAL_PHOTO = "/local-photo/";
 /** A photo that's only on this phone so far. */
@@ -26,11 +28,35 @@ async function eachOf<T>(list: T[], task: (value: T) => Promise<void>, together 
 }
 
 /** Runs before anything else in the kept page: marks it as the offline one, and
- * uses the current theme and day rather than those from when it was kept. */
-const MARK = `<script>window.__offlineShell=1;(d=>{d.theme=(/(?:^|; )theme=(light|dark)/.exec(document.cookie)||[])[1]||"auto";d.day=new Date().getDay()})(document.documentElement.dataset)</script>`;
+ * uses the current theme and day rather than those from when it was kept.
+ *
+ * Next notes which page belongs to the address it starts at. That's /offline
+ * here, whatever address was opened, so the real one is put aside until it has
+ * (`restoreAddress`). Otherwise opening that page later is slow. */
+const MARK = `<script>window.__offlineShell=1;window.__openedAt=location.pathname+location.search+location.hash;history.replaceState(history.state,"","/offline");(d=>{d.theme=(/(?:^|; )theme=(light|dark)/.exec(document.cookie)||[])[1]||"auto";d.day=new Date().getDay()})(document.documentElement.dataset)</script>`;
 
 /** Is this document the kept page, rather than one the server just made? */
 export const isShellDocument = () => typeof window !== "undefined" && "__offlineShell" in window;
+/** The kept page stays open while normal pages come and go inside it. */
+export function setShellDocument(on: boolean) {
+  const marked = window as { __offlineShell?: 1 };
+  if (on) marked.__offlineShell = 1;
+  else delete marked.__offlineShell;
+}
+
+/** The kept page has started: go to the address that was actually opened. */
+export function restoreAddress() {
+  const opened = window as { __openedAt?: string };
+  if (opened.__openedAt === undefined) return;
+  window.history.replaceState(null, "", opened.__openedAt);
+  delete opened.__openedAt;
+}
+
+/** Let the closet, week and outfits open from the phone's copy straight away,
+ * without waiting for the server (see public/sw.js). */
+export const markReady = async () => (await caches.open(READY)).put("/ready", new Response(String(Date.now())));
+/** Ask the server first again. Says whether that's a change. */
+export const unmarkReady = () => caches.delete(READY);
 
 /** Keep the latest version of the app itself. The page goes in last, so a half
  * finished update leaves the previous version working. */
@@ -56,11 +82,15 @@ export async function saveApp(): Promise<void> {
     });
     next = [...new Set(found)].filter((url) => !wanted.has(url));
   }
+  // The version on screen may be the one before this. It can still ask for its
+  // files, and the site no longer has them.
+  const before: string[] = await cache.match(FILES).then((r) => r?.json() ?? [], () => []);
   await cache.put(SHELL, new Response(html.replace(/<head[^>]*>/, (head) => head + MARK), { headers: { "Content-Type": "text/html; charset=utf-8" } }));
   for (const { url } of await cache.keys()) {
     const { pathname } = new URL(url);
-    if (pathname !== SHELL && !wanted.has(pathname)) await cache.delete(url);
+    if (pathname !== SHELL && !wanted.has(pathname) && !before.includes(pathname)) await cache.delete(url);
   }
+  await cache.put(FILES, Response.json([...wanted]));
 }
 
 /** Keep one copy of every photo, and drop those no longer used. Stops once

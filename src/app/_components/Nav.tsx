@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
-import { isShellDocument } from "@/lib/offline/device";
+import { useLocal } from "./offline/useLocal";
 import { CalendarIcon, ChatIcon, GearIcon, HangerIcon, OutfitIcon, PlusIcon } from "./ui/icons";
 import { button, iconButton } from "./ui/styles";
 
@@ -18,20 +17,12 @@ const NEW = "/items/new";
 const isActive = (tab: (typeof TABS)[number], pathname: string) =>
   pathname !== NEW && (pathname === tab.href || tab.paths.some((p) => pathname.startsWith(p)));
 
-const never = () => () => {};
-
-/** The address, except while React matches itself to a kept offline page: that
- * was drawn for /offline, whatever address it's being shown at. */
-function useShownPathname() {
-  const pathname = usePathname();
-  const settled = useSyncExternalStore(never, () => true, () => false);
-  return !settled && isShellDocument() ? "/offline" : pathname;
-}
-
 /** Top bar on larger screens, tab bar on phones. The tab you're on is marked in
  * today's ticket color. */
 export function Nav() {
-  const pathname = useShownPathname();
+  const here = usePathname();
+  const going = useLocal((l) => l.going);
+  const pathname = going?.from === here ? going.path : here;
   if (pathname === "/signin") return null;
   const current = (tab: (typeof TABS)[number]) => (isActive(tab, pathname) ? "page" : undefined);
 
@@ -46,7 +37,7 @@ export function Nav() {
 
   return (
     <>
-      <header className="order-first hidden sm:block">
+      <header className="order-first hidden sm:relative sm:z-40 sm:block">
         <nav aria-label="Main" className="mx-auto flex h-18 w-full max-w-6xl items-center gap-1 px-6">
           {TABS.map((t) => (
             <Link

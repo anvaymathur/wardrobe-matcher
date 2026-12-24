@@ -43,7 +43,7 @@ const PAGES = [
   ["/items/nope", "Nothing here"],
 ];
 
-const [browser, { env, token }] = await Promise.all([openBrowser(), prepareDemo("prisma/preview-offline.db")]);
+const [browser, { env, token, otherToken }] = await Promise.all([openBrowser(), prepareDemo("prisma/preview-offline.db")]);
 if (!browser) {
   console.log("SKIP  offline (no Chrome or Edge here; set CHROME_PATH to use another)");
   process.exit(0);
@@ -53,7 +53,13 @@ const { run, until, sees, tap, type, open } = browser;
 const failures = [];
 const expect = (ok, message) => ok || failures.push(message);
 const account = async (init) => (await fetch(`${BASE}/api/sync`, { headers: { cookie: `${COOKIE}=${token}` }, ...init })).json();
-const sent = () => until("everything to be sent", `return !/Offline|Sending/.test(document.querySelector("main [role=status]").innerText)`);
+const STATE = `const db = await new Promise((done) => { const r = indexedDB.open("wardrobe", 1); r.onsuccess = () => done(r.result); });
+    const state = await new Promise((done) => { const r = db.transaction("saved").objectStore("saved").get("state"); r.onsuccess = () => done(r.result); });
+    db.close();`;
+const sent = () => until("everything to be sent", `${STATE} return state.outbox.length === 0 && !/Offline|Sending/.test(document.querySelector("main [role=status]").innerText)`);
+const synced = () => until("this phone's copy", `return navigator.locks.request("wardrobe-sync", () => true)`);
+/** A change made on another device. */
+const elsewhere = (name, args) => account({ method: "POST", headers: { cookie: `${COOKIE}=${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ userId: "demo", changes: [{ id: "x", name, args }] }) });
 /** What a phone does in airplane mode: the page is told, and nothing loads. */
 const airplane = (offline) => browser.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 const reconnect = async () => {
@@ -214,11 +220,55 @@ try {
   await tap("Outfits");
   await until("a normal page", `return !window.__offlineShell && location.pathname === "/outfits" && document.body.innerText.includes("Train outfit")`);
 
+  // Opened again, it starts from the phone's copy and then catches up.
+  await synced();
+  await until("the phone to be ready again", `return caches.match("/ready")`);
+  await elsewhere("setFavorite", ["bomber", true]);
+  await elsewhere("savePlan", [day(0), { itemIds: ["boots"], note: "Changed on the laptop" }]);
+  for (const [url, text] of [["/week", "Changed on the laptop"], ["/", "Changed on the laptop"]]) {
+    await open(BASE + url);
+    expect(await run(`return "__offlineShell" in window`), `${url} waited for the server`);
+    await sees(text);
+    expect((await run(`return location.pathname`)) === url, `${url} opened at the wrong address`);
+  }
+  await until("the new star", `return document.querySelector('[aria-label="Favorite Olive bomber"]').ariaPressed === "true"`);
+  // Saving there reaches the server.
+  await tap("Favorite Olive bomber");
+  await sent();
+  expect(!(await account()).items.find((i) => i.id === "bomber").favorite, "a change made on the kept page didn't arrive");
+  // From there on it's the normal app, and going back finds the same place.
+  await run(`window.samePage = true; window.scrollTo(0, 300)`);
+  const place = await run(`return window.scrollY`);
+  await run(`document.querySelector('main a[href="/items/boots"]').click()`);
+  await until("the item, from the server", `return !document.querySelector(".preview") && !window.__offlineShell && document.querySelector("h1")?.innerText === "Brown boots"`);
+  await run(`history.back()`);
+  await until("the closet again, in the same place", `return location.pathname === "/" && document.querySelector('main a[href="/items/boots"]') && Math.abs(window.scrollY - ${place}) < 5`);
+  await tap("Week");
+  await until("the week, from the server", `return !document.querySelector(".preview") && !window.__offlineShell && document.body.innerText.includes("Changed on the laptop")`);
+  expect(place > 0 && (await run(`return window.samePage`)) === true, "moving on from the kept page loaded a whole page");
+
+  // Signed out by time passing: the closet isn't left open, or opened again.
+  await browser.send("Network.deleteCookies", { name: COOKIE, url: BASE });
+  await browser.send("Page.navigate", { url: `${BASE}/` });
+  await until("the sign-in page", `return location.pathname === "/signin" && !(await caches.has("wardrobe-ready"))`);
+  // Someone else signs in on this phone. They must never see what was here.
+  await browser.send("Network.setCookie", { name: COOKIE, value: otherToken, url: BASE, httpOnly: true });
+  await browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `new MutationObserver(() => { if (document.body?.innerText.includes("Blue Oxford shirt")) sessionStorage.setItem("leak", location.href); }).observe(document, { childList: true, subtree: true });` });
+  await open(`${BASE}/`);
+  await sees("Your closet is empty");
+  await until("the last person's things to go", `${STATE} return state.data?.userId === "other" && state.data.items.length === 0`);
+  // And back, this time without the sign-in page in between.
+  await until("the phone to be ready for them", `return caches.match("/ready")`);
+  expect((await run(`return sessionStorage.getItem("leak")`)) === null, "someone else saw the last person's closet");
+  await browser.send("Network.setCookie", { name: COOKIE, value: token, url: BASE, httpOnly: true });
+  await open(`${BASE}/`);
+  await sees("Blue Oxford shirt");
+
   // Something deleted elsewhere while this phone was editing it.
   await open(`${BASE}/items/hoodie/edit`);
   await sees("Save changes");
-  await until("this phone's copy", `return navigator.locks.request("wardrobe-sync", () => true)`);
-  await account({ method: "POST", headers: { cookie: `${COOKIE}=${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ userId: "demo", changes: [{ id: "x", name: "deleteItem", args: ["hoodie"] }] }) });
+  await synced();
+  await elsewhere("deleteItem", ["hoodie"]);
   server.stop();
   await airplane(true);
   await sees("Offline. You can keep going.");
@@ -241,11 +291,10 @@ try {
   await tap("Sign out");
   await until("the sign-in page", `return location.pathname === "/signin"`);
   const left = await run(`
-    const db = await new Promise((done) => { const r = indexedDB.open("wardrobe", 1); r.onsuccess = () => done(r.result); });
-    const state = await new Promise((done) => { const r = db.transaction("saved").objectStore("saved").get("state"); r.onsuccess = () => done(r.result); });
-    return { data: state?.data ?? null, photos: await caches.has("wardrobe-photos") };
+    ${STATE}
+    return { data: state?.data ?? null, photos: await caches.has("wardrobe-photos"), ready: await caches.has("wardrobe-ready") };
   `);
-  expect(left.data === null && !left.photos, `signing out left things behind: ${JSON.stringify(left).slice(0, 200)}`);
+  expect(left.data === null && !left.photos && !left.ready, `signing out left things behind: ${JSON.stringify(left).slice(0, 200)}`);
   expect(errors.length === 0, `errors in the page:\n${[...new Set(errors)].join("\n")}`);
 } catch (err) {
   failures.push(err.message);

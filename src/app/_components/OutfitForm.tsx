@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/_components/ui/Link";
 import { useNav } from "./offline/useLocal";
 import { useState } from "react";
 import { setCookie } from "@/lib/cookies";
